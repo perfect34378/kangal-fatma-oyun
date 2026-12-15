@@ -3,227 +3,413 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Kangal & Fatma</title>
-<link rel="manifest" href="manifest.json">
+<title>Kangal & Fatma 3D</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#1b1035;font-family:sans-serif;color:#fff}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,10,32,.80);z-index:10;text-align:center;padding:20px}
+html,body{width:100%;height:100%;overflow:hidden;background:#4cc9f0;font-family:sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,12,35,.78);z-index:10;text-align:center;padding:20px}
 .hide{display:none!important}
-.btn{background:linear-gradient(180deg,#ff2e88,#c9004f);color:#fff;border:none;border-bottom:4px solid #7a002e;border-radius:20px;padding:16px 42px;font-size:20px;font-weight:900;margin-top:18px;box-shadow:0 8px 22px rgba(255,0,110,.5)}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;font-weight:900;font-size:17px}
-.pill{background:rgba(18,12,36,.84);padding:7px 14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.28);box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.btn{background:linear-gradient(180deg,#ff2e88,#c9004f);color:#fff;border:none;border-bottom:4px solid #7a002e;border-radius:20px;padding:16px 42px;font-size:20px;font-weight:900;margin-top:18px;box-shadow:0 8px 24px rgba(255,0,110,.55)}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;z-index:5;pointer-events:none;font-weight:900}
+.pill{background:rgba(18,12,36,.82);padding:7px 14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.3);font-size:16px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#boardTag{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#ffbe0b;color:#111;padding:6px 16px;border-radius:99px;font-weight:900;font-size:13px;z-index:5;pointer-events:none}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-<canvas id="c"></canvas>
 <div id="hud" class="hide">
   <div class="pill">🌹 <span id="rTxt">0</span> <span style="color:#ffd166" id="cTxt">x1</span></div>
   <div class="pill">🏆 <span id="sTxt">0</span></div>
 </div>
+<div id="boardTag" class="hide">🛹 KAYKAY AKTİF!</div>
+
 <div id="startUI" class="ui">
-  <img src="icon%20(1).png" style="width:96px;height:96px;border-radius:24px;margin-bottom:10px;border:3px solid #ffd166" onerror="this.style.display='none'">
-  <h1 style="font-size:28px;color:#ffd166">KANGAL & FATMA</h1>
-  <p style="margin-top:6px;color:#e0c3fc;font-size:14px">Sağa/Sola Kaydır • Yukarı Zıpla • Aşağı Eğil</p>
-  <button class="btn" id="playBtn" onclick="go()">KOŞUYA BAŞLA</button>
+  <img src="icon%20(1).png" style="width:94px;height:94px;border-radius:24px;margin-bottom:10px;border:3px solid #ffd166" onerror="this.style.display='none'">
+  <h1 style="font-size:28px;color:#ffd166">KANGAL & FATMA 3D</h1>
+  <p style="margin-top:6px;color:#e0c3fc;font-size:13px">Kaydır: Yön / Zıpla / Eğil • Çift Tıkla: Kaykay</p>
+  <button class="btn" onclick="startGame()">KOŞUYA BAŞLA</button>
 </div>
+
 <div id="overUI" class="ui hide">
   <div style="font-size:48px">💔🐕</div>
-  <h1 style="font-size:26px;color:#ff4d6d;margin-top:4px">FATMA KAÇTI!</h1>
+  <h1 style="font-size:26px;color:#ff4d6d;margin-top:4px">YAKALANDIN!</h1>
   <p style="margin-top:8px;font-size:17px">Skor: <b id="fScore">0</b> | Gül: <b id="fRose">0</b></p>
-  <button class="btn" id="reBtn" onclick="go()">TEKRAR KOVALA</button>
+  <button class="btn" onclick="startGame()">TEKRAR KOVALA</button>
 </div>
-<script>
-const c=document.getElementById('c'),ctx=c.getContext('2d');
-let W=innerWidth,H=innerHeight;
-function rsz(){W=innerWidth;H=innerHeight;c.width=W;c.height=H;}
-addEventListener('resize',rsz);rsz();
 
-let ac=null;
-function beep(f,t,d,f2){
-  try{
-    if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
-    if(ac.state==='suspended')ac.resume();
-    let o=ac.createOscillator(),g=ac.createGain();
-    o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);
-    if(f2)o.frequency.exponentialRampToValueAtTime(f2,ac.currentTime+d);
-    g.gain.setValueAtTime(0.1,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d);
-    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);
-  }catch(e){}
+<script>
+// GERÇEK 3D SAHNE & KAMERA (SUBWAY SURFERS PERSPEKTİFİ)
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x56cfe1);
+scene.fog = new THREE.Fog(0x56cfe1, 28, 85);
+
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 4.6, 7.2);
+camera.lookAt(0, 1.4, -12);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// Işıklar
+scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+const dirLight = new THREE.DirectionalLight(0xfff3b0, 0.85);
+dirLight.position.set(8, 18, 10);
+scene.add(dirLight);
+
+// Zemin (3 Şeritli Yol + Kaldırımlar)
+const roadGeo = new THREE.PlaneGeometry(9.6, 120);
+const roadMat = new THREE.MeshLambertMaterial({ color: 0x3a3d52 });
+const road = new THREE.Mesh(roadGeo, roadMat);
+road.rotation.x = -Math.PI / 2;
+road.position.z = -45;
+scene.add(road);
+
+const sideGeo = new THREE.PlaneGeometry(40, 120);
+const sideMat = new THREE.MeshLambertMaterial({ color: 0x52b788 });
+const sideGround = new THREE.Mesh(sideGeo, sideMat);
+sideGround.rotation.x = -Math.PI / 2;
+sideGround.position.set(0, -0.02, -45);
+scene.add(sideGround);
+
+// Şerit Çizgileri & Akan Binalar
+const strips = [];
+const buildings = [];
+const bColors = [0xe76f51, 0xf4a261, 0xe9c46a, 0x2a9d8f, 0x457b9d, 0xe63946];
+
+for (let i = 0; i < 18; i++) {
+  const z = -i * 6;
+  [-1.55, 1.55].forEach(x => {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 2.6), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+    s.position.set(x, 0.02, z);
+    scene.add(s);
+    strips.push(s);
+  });
+  [-1, 1].forEach(side => {
+    const h = 7 + (i % 3) * 3.5;
+    const b = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, h, 5.2),
+      new THREE.MeshLambertMaterial({ color: bColors[(i + (side > 0 ? 2 : 0)) % bColors.length] })
+    );
+    b.position.set(side * 7.2, h / 2, z);
+    scene.add(b);
+    buildings.push(b);
+  });
 }
 
-let st='START',score=0,roses=0,combo=1,cT=0,spd=0.011,off=0,lane=0,vLane=0,py=0,vy=0,jmp=false,sld=false,sldT=0,ents=[],parts=[],spT=0,run=0;
+// 3D KANGAL KARAKTERİ
+const kangal = new THREE.Group();
+const bodyM = new THREE.MeshLambertMaterial({ color: 0xd4a359 });
+const darkM = new THREE.MeshLambertMaterial({ color: 0x2b2d42 });
+const redM = new THREE.MeshLambertMaterial({ color: 0xe63946 });
 
-function go(){
-  score=0;roses=0;combo=1;cT=0;spd=0.011;lane=0;vLane=0;py=0;vy=0;jmp=false;sld=false;ents=[];parts=[];spT=0.1;
-  st='PLAY';
+const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 1.4), bodyM);
+torso.position.y = 0.95;
+kangal.add(torso);
+
+const collar = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.22, 1.46), redM);
+collar.position.y = 1.45;
+kangal.add(collar);
+
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.9, 0.95), bodyM);
+head.position.set(0, 1.9, -0.2);
+kangal.add(head);
+
+const snout = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.45), darkM);
+snout.position.set(0, 1.75, -0.75);
+kangal.add(snout);
+
+// Kaykay (Hoverboard)
+const board = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.16, 2.2), new THREE.MeshLambertMaterial({ color: 0xff006e }));
+board.position.y = 0.12;
+board.visible = false;
+kangal.add(board);
+
+scene.add(kangal);
+
+// 3D FATMA (Önde Koşan Hedef)
+const fatma = new THREE.Group();
+const whiteM = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 1.1), whiteM);
+fBody.position.y = 0.65;
+fatma.add(fBody);
+const fHead = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 0.75), whiteM);
+fHead.position.set(0, 1.35, -0.15);
+fatma.add(fHead);
+const bow = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.22), redM);
+bow.position.set(0, 1.8, -0.15);
+fatma.add(bow);
+fatma.position.set(0, 0, -16);
+scene.add(fatma);
+
+// Ses Efektleri
+let ac = null;
+function beep(f, t, d, f2) {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, ac.currentTime);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, ac.currentTime + d);
+    g.gain.setValueAtTime(0.09, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  } catch (e) {}
+}
+
+// Oyun Değişkenleri
+let state = 'START', score = 0, roses = 0, combo = 1, comboT = 0;
+let speed = 22, lane = 0, py = 0, vy = 0, groundY = 0;
+let isJumping = false, isSliding = false, slideT = 0, boardT = 0, magnetT = 0;
+let items = [], spawnT = 0;
+const LANE_W = 2.8;
+
+function clearItems() {
+  items.forEach(it => scene.remove(it.mesh));
+  items = [];
+}
+
+function startGame() {
+  clearItems();
+  score = 0; roses = 0; combo = 1; comboT = 0;
+  speed = 22; lane = 0; py = 0; vy = 0; groundY = 0;
+  isJumping = false; isSliding = false; slideT = 0; boardT = 0; magnetT = 0;
+  kangal.position.set(0, 0, 0);
+  kangal.scale.set(1, 1, 1);
+  board.visible = false;
+  document.getElementById('boardTag').classList.add('hide');
   document.getElementById('startUI').classList.add('hide');
   document.getElementById('overUI').classList.add('hide');
   document.getElementById('hud').classList.remove('hide');
-  beep(340,'triangle',0.08,520);
+  state = 'PLAY';
+  beep(340, 'triangle', 0.08, 520);
 }
 
-let tx=0,ty=0;
-c.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
-c.addEventListener('touchend',e=>{
-  if(st!=='PLAY')return;
-  let dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
-  if(Math.abs(dx)<15&&Math.abs(dy)<15){if(!jmp){jmp=true;sld=false;vy=15.5;beep(260,'sine',0.16,640);}return;}
-  if(Math.abs(dx)>Math.abs(dy)){
-    let n=Math.max(-1,Math.min(1,lane+(dx>0?1:-1)));
-    if(n!==lane){lane=n;beep(320,'triangle',0.07,480);}
-  }else if(dy<0){if(!jmp){jmp=true;sld=false;vy=15.5;beep(260,'sine',0.16,640);}}
-  else{sld=true;sldT=0.62;if(jmp)vy=-17;beep(200,'sawtooth',0.14,100);}
-},{passive:true});
+// Subway Surfers Kontrolleri (Kaydırma + Çift Tık Kaykay)
+let tx = 0, ty = 0, lastTap = 0;
+addEventListener('touchstart', e => {
+  if (state !== 'PLAY') return;
+  tx = e.touches[0].clientX;
+  ty = e.touches[0].clientY;
+  const now = Date.now();
+  if (now - lastTap < 280 && boardT <= 0) {
+    boardT = 10;
+    board.visible = true;
+    document.getElementById('boardTag').classList.remove('hide');
+    beep(520, 'triangle', 0.18, 880);
+  }
+  lastTap = now;
+}, { passive: true });
 
-// Subway Surfers Kamera İzdüşümü
-function proj(l,z){
-  let hy=H*0.24,gy=H*1.04,p=Math.pow(z,1.35);
-  let y=hy+(gy-hy)*p,rw=W*0.07+W*0.58*p;
-  return{x:W/2+l*rw*0.58,y:y,s:0.22+1.08*p,rw:rw};
-}
+addEventListener('touchend', e => {
+  if (state !== 'PLAY') return;
+  const dx = e.changedTouches[0].clientX - tx;
+  const dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    const next = Math.max(-1, Math.min(1, lane + (dx > 0 ? 1 : -1)));
+    if (next !== lane) { lane = next; beep(320, 'triangle', 0.07, 480); }
+  } else if (dy < 0) {
+    if (!isJumping) { isJumping = true; isSliding = false; vy = 15.5; beep(260, 'sine', 0.16, 640); }
+  } else {
+    isSliding = true; slideT = 0.65;
+    if (isJumping) vy = -26; // Havada aşağı kaydırınca anında yere iner (Fast Fall)
+    beep(200, 'sawtooth', 0.14, 100);
+  }
+}, { passive: true });
 
-function burst(x,y,col){
-  for(let i=0;i<8;i++)parts.push({x,y,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.8)*5,l:1,col});
-}
-
-function loop(){
-  if(st==='PLAY'){
-    off=(off+spd*2.2)%1;score+=spd*1200*combo;spd=Math.min(0.022,spd+0.000003);
-    vLane+=(lane-vLane)*0.22;run+=0.3;
-    if(jmp){py+=vy;vy-=0.92;if(py<=0){py=0;vy=0;jmp=false;}}
-    if(sld){sldT-=0.016;if(sldT<=0)sld=false;}
-    if(cT>0){cT-=0.016;if(cT<=0)combo=1;}
-    spT-=spd;
-    if(spT<=0){
-      spT=0.34;
-      let safe=[-1,0,1][Math.floor(Math.random()*3)];
-      [-1,0,1].forEach(l=>{
-        if(l===safe)ents.push({z:0.02,l:l,t:'rose'});
-        else if(Math.random()<0.65)ents.push({z:0.02,l:l,t:['crate','puddle','high'][Math.floor(Math.random()*3)]});
-      });
+// Engeller & Toplanabilirler (Alçak, Yüksek, Üstüne Çıkılan Kamyonet, Gül, Mıknatıs)
+function spawnWave() {
+  const lanes = [-1, 0, 1];
+  const openLane = lanes[Math.floor(Math.random() * 3)];
+  lanes.forEach(l => {
+    const x = l * LANE_W;
+    if (l === openLane) {
+      // 3'lü Gül Dizisi veya Mıknatıs
+      for (let k = 0; k < 3; k++) {
+        const gMesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.45),
+          new THREE.MeshLambertMaterial({ color: 0xff006e })
+        );
+        gMesh.position.set(x, 1.1, -85 - k * 2.4);
+        scene.add(gMesh);
+        items.push({ mesh: gMesh, lane: l, type: 'rose', h: 1.5 });
+      }
+      if (Math.random() < 0.18) {
+        const mMesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshLambertMaterial({ color: 0xffbe0b }));
+        mMesh.position.set(x, 1.2, -93);
+        scene.add(mMesh);
+        items.push({ mesh: mMesh, lane: l, type: 'magnet', h: 1.5 });
+      }
+    } else if (Math.random() < 0.72) {
+      const r = Math.random();
+      if (r < 0.36) {
+        // 1. Alçak Engel (Zıpla)
+        const m = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.2, 0.9), new THREE.MeshLambertMaterial({ color: 0xe63946 }));
+        m.position.set(x, 0.6, -85);
+        scene.add(m);
+        items.push({ mesh: m, lane: l, type: 'low', h: 1.2 });
+      } else if (r < 0.68) {
+        // 2. Yüksek Bariyer (Altından Kay)
+        const grp = new THREE.Group();
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 0.5), new THREE.MeshLambertMaterial({ color: 0xff9f1c }));
+        topBar.position.y = 2.25;
+        const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 0.3), darkM); p1.position.set(-1, 1.5, 0);
+        const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 0.3), darkM); p2.position.set(1, 1.5, 0);
+        grp.add(topBar, p1, p2);
+        grp.position.set(x, 0, -85);
+        scene.add(grp);
+        items.push({ mesh: grp, lane: l, type: 'high', h: 3.0 });
+      } else {
+        // 3. Subway Surfers Treni / Mahalle Kamyoneti (Kaç veya Üstüne Çık!)
+        const bus = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.3, 8.5), new THREE.MeshLambertMaterial({ color: 0x3a86ff }));
+        bus.position.set(x, 1.15, -88);
+        scene.add(bus);
+        items.push({ mesh: bus, lane: l, type: 'bus', h: 2.3, len: 8.5 });
+      }
     }
-    for(let i=ents.length-1;i>=0;i--){
-      let e=ents[i];e.z+=spd;
-      if(e.z>=0.82&&e.z<=0.92&&Math.abs(e.l-vLane)<0.42){
-        let p=proj(e.l,e.z);
-        if(e.t==='rose'){roses++;combo=Math.min(5,combo+1);cT=2.5;beep(600,'sine',0.1,900);burst(p.x,p.y-15,'#ff4d6d');ents.splice(i,1);continue;}
-        let ok=(e.t!=='high'&&py>26)||(e.t==='high'&&sld);
-        if(!ok){
-          st='OVER';beep(150,'sawtooth',0.3,55);
-          document.getElementById('hud').classList.add('hide');
-          document.getElementById('overUI').classList.remove('hide');
-          document.getElementById('fScore').textContent=Math.floor(score);
-          document.getElementById('fRose').textContent=roses;
+  });
+}
+
+let lastT = performance.now();
+function animate(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  const moveDist = (state === 'PLAY' ? speed : 8) * dt;
+
+  // Yol çizgileri ve binalar akışı
+  strips.forEach(s => { s.position.z += moveDist; if (s.position.z > 12) s.position.z -= 108; });
+  buildings.forEach(b => { b.position.z += moveDist; if (b.position.z > 12) b.position.z -= 108; });
+
+  // Fatma önde sağa sola kaçar
+  fatma.position.x = Math.sin(now * 0.0022) * 2.5;
+  fatma.position.y = Math.abs(Math.sin(now * 0.014)) * 0.35;
+
+  if (state === 'PLAY') {
+    score += speed * dt * 12 * combo;
+    speed = Math.min(38, speed + dt * 0.35);
+
+    if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 1; }
+    if (magnetT > 0) magnetT -= dt;
+    if (boardT > 0) {
+      boardT -= dt;
+      if (boardT <= 0) { board.visible = false; document.getElementById('boardTag').classList.add('hide'); }
+    }
+
+    // Şerit yumuşak geçişi
+    const targetX = lane * LANE_W;
+    kangal.position.x += (targetX - kangal.position.x) * Math.min(1, dt * 16);
+
+    // Kamyonet çatısında mıyız kontrolü
+    let onBus = false;
+    for (const it of items) {
+      if (it.type === 'bus' && Math.abs(it.mesh.position.x - kangal.position.x) < 1.1) {
+        if (Math.abs(it.mesh.position.z) < (it.len / 2) + 0.5 && py >= it.h - 0.35) {
+          onBus = true;
+          groundY = it.h;
+          break;
         }
       }
-      if(e.z>1.08)ents.splice(i,1);
     }
-    document.getElementById('rTxt').textContent=roses;
-    document.getElementById('sTxt').textContent=Math.floor(score);
-    document.getElementById('cTxt').textContent='x'+combo;
-  }else{off=(off+0.005)%1;}
+    if (!onBus) groundY = 0;
 
-  let hy=H*0.24;
-  // Canlı Mavi-Turuncu Gökyüzü (Sadece orta koridor üstünde görünür)
-  let sky=ctx.createLinearGradient(0,0,0,hy+40);
-  sky.addColorStop(0,'#1e96fc');sky.addColorStop(0.6,'#7bdff2');sky.addColorStop(1,'#ffd166');
-  ctx.fillStyle=sky;ctx.fillRect(0,0,W,hy+40);
-
-  // Bulutlar
-  ctx.fillStyle='rgba(255,255,255,0.65)';
-  ctx.beginPath();ctx.ellipse(W*0.48,hy*0.45,38,12,0,0,Math.PI*2);ctx.ellipse(W*0.54,hy*0.52,30,10,0,0,Math.PI*2);ctx.fill();
-
-  // Zemin Kaldırım
-  ctx.fillStyle='#5c677d';ctx.fillRect(0,hy,W,H-hy);
-
-  // 3 Şeritli Sokak Yolu
-  let tL=proj(-1.50,0),tR=proj(1.50,0),bL=proj(-1.50,1),bR=proj(1.50,1);
-  let road=ctx.createLinearGradient(0,hy,0,H);
-  road.addColorStop(0,'#4a4e69');road.addColorStop(1,'#22223b');
-  ctx.fillStyle=road;ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.lineTo(bL.x,bL.y);ctx.fill();
-
-  // Kaldırım Bordürleri (Kırmızı-Beyaz)
-  ctx.strokeStyle='#ffd166';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(bL.x,bL.y);ctx.moveTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.stroke();
-
-  // Kesikli Şerit Çizgileri
-  ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=3;
-  [-0.5,0.5].forEach(d=>{
-    for(let k=0;k<10;k++){
-      let z1=((k/10)+off)%1,z2=Math.min(1,z1+0.055);
-      if(z2>z1){let p1=proj(d,z1),p2=proj(d,z2);ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();}
+    // Zıplama & Yerçekimi
+    if (isJumping || py > groundY) {
+      py += vy * dt;
+      vy -= 42 * dt;
+      if (py <= groundY) {
+        py = groundY;
+        vy = 0;
+        isJumping = false;
+      }
     }
-  });
 
-  // SUBWAY SURFERS TARZI YÜKSEK 3D BİNALAR (Ekranın en üst köşelerine kadar yükselir)
-  const bColsL=['#e76f51','#f4a261','#e9c46a','#e63946','#f77f00','#d62828'];
-  const bColsR=['#2a9d8f','#457b9d','#3a86ff','#8338ec','#06d6a0','#118ab2'];
-  for(let i=0;i<7;i++){
-    let z=((i/7)+off*0.55)%1;
-    let pL=proj(-1.52,z),pR=proj(1.52,z);
-    let topH=H*(0.52*pL.s + 0.18); // En tepeye kadar uzanan bina yüksekliği
+    // Eğilme / Kayma
+    if (isSliding) {
+      slideT -= dt;
+      kangal.scale.set(1.15, 0.48, 1.15);
+      if (slideT <= 0) { isSliding = false; kangal.scale.set(1, 1, 1); }
+    } else {
+      kangal.scale.set(1, 1, 1);
+    }
 
-    // Sol Bina Cephesi
-    ctx.fillStyle=bColsL[i%bColsL.length];
-    ctx.beginPath();ctx.moveTo(0,pL.y);ctx.lineTo(pL.x,pL.y);ctx.lineTo(pL.x,pL.y-topH);ctx.lineTo(0,pL.y-topH*1.15);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.lineWidth=2;ctx.stroke();
-    // Sol Bakkal Tentesi
-    ctx.fillStyle='#fff';ctx.fillRect(pL.x-26*pL.s,pL.y-topH*0.35,26*pL.s,10*pL.s);
-    ctx.fillStyle='#d62828';ctx.fillRect(pL.x-26*pL.s,pL.y-topH*0.35,13*pL.s,10*pL.s);
+    const runBob = isJumping ? 0 : Math.abs(Math.sin(now * 0.018)) * 0.22;
+    kangal.position.y = py + runBob;
 
-    // Sağ Bina Cephesi
-    ctx.fillStyle=bColsR[i%bColsR.length];
-    ctx.beginPath();ctx.moveTo(W,pR.y);ctx.lineTo(pR.x,pR.y);ctx.lineTo(pR.x,pR.y-topH);ctx.lineTo(W,pR.y-topH*1.15);ctx.closePath();ctx.fill();
-    ctx.stroke();
-    // Sağ Dükkan Tentesi
-    ctx.fillStyle='#ffd166';ctx.fillRect(pR.x,pR.y-topH*0.35,26*pR.s,10*pR.s);
+    // Yeni dalga üretimi
+    spawnT -= moveDist;
+    if (spawnT <= 0) {
+      spawnWave();
+      spawnT = 17;
+    }
+
+    // Çarpışma & Toplama Kontrolleri
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.mesh.position.z += moveDist;
+      if (it.type === 'rose' || it.type === 'magnet') it.mesh.rotation.y += dt * 4;
+
+      if (magnetT > 0 && it.type === 'rose' && it.mesh.position.z > -35) {
+        it.mesh.position.x += (kangal.position.x - it.mesh.position.x) * dt * 8;
+      }
+
+      const zRange = it.type === 'bus' ? (it.len / 2 + 0.5) : 0.95;
+      if (Math.abs(it.mesh.position.z) < zRange && Math.abs(it.mesh.position.x - kangal.position.x) < 1.05) {
+        if (it.type === 'rose') {
+          roses++; combo = Math.min(5, combo + 1); comboT = 2.5;
+          beep(600, 'sine', 0.09, 920);
+          scene.remove(it.mesh); items.splice(i, 1); continue;
+        } else if (it.type === 'magnet') {
+          magnetT = 8; beep(450, 'triangle', 0.16, 900);
+          scene.remove(it.mesh); items.splice(i, 1); continue;
+        } else {
+          let safe = false;
+          if (it.type === 'low' && py > 0.95) safe = true;
+          if (it.type === 'high' && isSliding) safe = true;
+          if (it.type === 'bus' && py >= it.h - 0.35) safe = true;
+
+          if (!safe) {
+            if (boardT > 0) {
+              // Kaykay korur, engeli patlatır!
+              boardT = 0; board.visible = false;
+              document.getElementById('boardTag').classList.add('hide');
+              beep(220, 'sawtooth', 0.25, 600);
+              scene.remove(it.mesh); items.splice(i, 1); continue;
+            } else {
+              state = 'OVER';
+              beep(150, 'sawtooth', 0.35, 50);
+              document.getElementById('hud').classList.add('hide');
+              document.getElementById('overUI').classList.remove('hide');
+              document.getElementById('fScore').textContent = Math.floor(score);
+              document.getElementById('fRose').textContent = roses;
+            }
+          }
+        }
+      }
+
+      if (it.mesh.position.z > 14) {
+        scene.remove(it.mesh);
+        items.splice(i, 1);
+      }
+    }
+
+    document.getElementById('rTxt').textContent = roses;
+    document.getElementById('sTxt').textContent = Math.floor(score);
+    document.getElementById('cTxt').textContent = 'x' + combo;
   }
 
-  // Fatma
-  let fp=proj(Math.sin(Date.now()*0.0025)*0.68,0.12),fs=fp.s;
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fp.x,fp.y-22*fs,14*fs,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#ff006e';ctx.beginPath();ctx.arc(fp.x,fp.y-35*fs,6*fs,0,Math.PI*2);ctx.fill();
-
-  // Engeller & Güller
-  ents.sort((a,b)=>a.z-b.z).forEach(e=>{
-    let p=proj(e.l,e.z),s=p.s;ctx.save();ctx.translate(p.x,p.y);
-    if(e.t==='crate'){
-      ctx.fillStyle='#bc6c25';ctx.fillRect(-26*s,-42*s,52*s,42*s);
-      ctx.strokeStyle='#582f0e';ctx.lineWidth=3*s;ctx.strokeRect(-26*s,-42*s,52*s,42*s);
-    }else if(e.t==='puddle'){
-      ctx.fillStyle='#00b4d8';ctx.beginPath();ctx.ellipse(0,-2*s,32*s,11*s,0,0,Math.PI*2);ctx.fill();
-    }else if(e.t==='high'){
-      ctx.strokeStyle='#adb5bd';ctx.lineWidth=4*s;ctx.beginPath();ctx.moveTo(-34*s,0);ctx.lineTo(-34*s,-70*s);ctx.lineTo(34*s,-70*s);ctx.lineTo(34*s,0);ctx.stroke();
-      ctx.fillStyle='#ff006e';ctx.fillRect(-28*s,-68*s,56*s,24*s);
-    }else{
-      ctx.fillStyle='#e63946';ctx.beginPath();ctx.arc(0,-18*s,11*s,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#2b9348';ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(0,-7*s);ctx.lineTo(0,4*s);ctx.stroke();
-    }
-    ctx.restore();
-  });
-
-  // Kangal
-  if(st==='PLAY'){
-    let pp=proj(vLane,0.86),s=pp.s,bob=jmp?0:Math.abs(Math.sin(run))*6;
-    ctx.save();ctx.translate(pp.x,pp.y-py-bob);
-    if(sld)ctx.scale(1.25,0.52);
-    ctx.fillStyle='#d4a359';ctx.beginPath();ctx.ellipse(0,-24*s,22*s,20*s,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#e63946';ctx.fillRect(-15*s,-41*s,30*s,6*s);
-    ctx.fillStyle='#dda15e';ctx.beginPath();ctx.arc(0,-51*s,18*s,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#2b2d42';ctx.beginPath();ctx.ellipse(0,-48*s,9*s,7*s,0,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.ellipse(-18*s,-51*s,5*s,11*s,0.2,0,Math.PI*2);ctx.ellipse(18*s,-51*s,5*s,11*s,-0.2,0,Math.PI*2);ctx.fill();
-    ctx.restore();
-  }
-
-  for(let i=parts.length-1;i>=0;i--){
-    let pt=parts[i];pt.x+=pt.vx;pt.y+=pt.vy;pt.l-=0.04;
-    if(pt.l<=0){parts.splice(i,1);continue;}
-    ctx.globalAlpha=pt.l;ctx.fillStyle=pt.col;ctx.beginPath();ctx.arc(pt.x,pt.y,4,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-  }
-  requestAnimationFrame(loop);
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
 }
-loop();
+requestAnimationFrame(animate);
 </script>
 </body>
 </html>
