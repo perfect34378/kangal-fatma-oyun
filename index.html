@@ -9,11 +9,11 @@
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#1b1035;font-family:sans-serif;color:#fff}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,10,32,.82);z-index:10;text-align:center;padding:20px}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,10,32,.80);z-index:10;text-align:center;padding:20px}
 .hide{display:none!important}
 .btn{background:linear-gradient(180deg,#ff2e88,#c9004f);color:#fff;border:none;border-bottom:4px solid #7a002e;border-radius:20px;padding:16px 42px;font-size:20px;font-weight:900;margin-top:18px;box-shadow:0 8px 22px rgba(255,0,110,.5)}
-#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;font-weight:900;font-size:17px}
-.pill{background:rgba(18,12,36,.82);padding:7px 14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.28);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;font-weight:900;font-size:17px}
+.pill{background:rgba(18,12,36,.84);padding:7px 14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.28);box-shadow:0 4px 12px rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
@@ -77,11 +77,11 @@ c.addEventListener('touchend',e=>{
   else{sld=true;sldT=0.62;if(jmp)vy=-17;beep(200,'sawtooth',0.14,100);}
 },{passive:true});
 
-// Ufuk çizgisi en tepede (H * 0.13) -> Tam ekran derinlik
+// Subway Surfers Kamera İzdüşümü
 function proj(l,z){
-  let hy=H*0.13,gy=H*1.03,p=Math.pow(z,1.38);
-  let y=hy+(gy-hy)*p,rw=W*0.08+W*0.60*p;
-  return{x:W/2+l*rw*0.58,y:y,s:0.26+1.06*p};
+  let hy=H*0.24,gy=H*1.04,p=Math.pow(z,1.35);
+  let y=hy+(gy-hy)*p,rw=W*0.07+W*0.58*p;
+  return{x:W/2+l*rw*0.58,y:y,s:0.22+1.08*p,rw:rw};
 }
 
 function burst(x,y,col){
@@ -125,28 +125,30 @@ function loop(){
     document.getElementById('cTxt').textContent='x'+combo;
   }else{off=(off+0.005)%1;}
 
-  let hy=H*0.13;
-  let sky=ctx.createLinearGradient(0,0,0,hy);sky.addColorStop(0,'#2b193d');sky.addColorStop(1,'#f08a5d');
-  ctx.fillStyle=sky;ctx.fillRect(0,0,W,hy+2);
-  ctx.fillStyle='rgba(255,225,130,0.9)';ctx.beginPath();ctx.arc(W*0.5,hy*0.65,24,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#244235';ctx.fillRect(0,hy,W,H-hy);
+  let hy=H*0.24;
+  // Canlı Mavi-Turuncu Gökyüzü (Sadece orta koridor üstünde görünür)
+  let sky=ctx.createLinearGradient(0,0,0,hy+40);
+  sky.addColorStop(0,'#1e96fc');sky.addColorStop(0.6,'#7bdff2');sky.addColorStop(1,'#ffd166');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,hy+40);
 
-  // Yüksek Mahalle Binaları & Bakkal Tenteleri
-  for(let i=0;i<6;i++){
-    let z=((i/6)+off*0.5)%1,L=proj(-1.62,z),R=proj(1.62,z),bw=82*L.s,bh=175*L.s;
-    ctx.fillStyle=i%2===0?'#e76f51':'#e9c46a';ctx.fillRect(L.x-bw,L.y-bh,bw,bh);
-    ctx.fillStyle='#d62828';ctx.fillRect(L.x-bw*0.9,L.y-bh*0.42,bw*0.95,14*L.s);
-    ctx.fillStyle=i%2===0?'#2a9d8f':'#f4a261';ctx.fillRect(R.x,R.y-bh,bw,bh);
-    ctx.fillStyle='#e63946';ctx.fillRect(R.x-bw*0.05,R.y-bh*0.42,bw*0.95,14*R.s);
-  }
+  // Bulutlar
+  ctx.fillStyle='rgba(255,255,255,0.65)';
+  ctx.beginPath();ctx.ellipse(W*0.48,hy*0.45,38,12,0,0,Math.PI*2);ctx.ellipse(W*0.54,hy*0.52,30,10,0,0,Math.PI*2);ctx.fill();
 
-  // En Tepeden En Alta Tam Ekran Yol
+  // Zemin Kaldırım
+  ctx.fillStyle='#5c677d';ctx.fillRect(0,hy,W,H-hy);
+
+  // 3 Şeritli Sokak Yolu
   let tL=proj(-1.50,0),tR=proj(1.50,0),bL=proj(-1.50,1),bR=proj(1.50,1);
-  ctx.fillStyle='#2b2d42';ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.lineTo(bL.x,bL.y);ctx.fill();
+  let road=ctx.createLinearGradient(0,hy,0,H);
+  road.addColorStop(0,'#4a4e69');road.addColorStop(1,'#22223b');
+  ctx.fillStyle=road;ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.lineTo(bL.x,bL.y);ctx.fill();
+
+  // Kaldırım Bordürleri (Kırmızı-Beyaz)
   ctx.strokeStyle='#ffd166';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(bL.x,bL.y);ctx.moveTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.stroke();
 
   // Kesikli Şerit Çizgileri
-  ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=3;
+  ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=3;
   [-0.5,0.5].forEach(d=>{
     for(let k=0;k<10;k++){
       let z1=((k/10)+off)%1,z2=Math.min(1,z1+0.055);
@@ -154,8 +156,32 @@ function loop(){
     }
   });
 
+  // SUBWAY SURFERS TARZI YÜKSEK 3D BİNALAR (Ekranın en üst köşelerine kadar yükselir)
+  const bColsL=['#e76f51','#f4a261','#e9c46a','#e63946','#f77f00','#d62828'];
+  const bColsR=['#2a9d8f','#457b9d','#3a86ff','#8338ec','#06d6a0','#118ab2'];
+  for(let i=0;i<7;i++){
+    let z=((i/7)+off*0.55)%1;
+    let pL=proj(-1.52,z),pR=proj(1.52,z);
+    let topH=H*(0.52*pL.s + 0.18); // En tepeye kadar uzanan bina yüksekliği
+
+    // Sol Bina Cephesi
+    ctx.fillStyle=bColsL[i%bColsL.length];
+    ctx.beginPath();ctx.moveTo(0,pL.y);ctx.lineTo(pL.x,pL.y);ctx.lineTo(pL.x,pL.y-topH);ctx.lineTo(0,pL.y-topH*1.15);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.lineWidth=2;ctx.stroke();
+    // Sol Bakkal Tentesi
+    ctx.fillStyle='#fff';ctx.fillRect(pL.x-26*pL.s,pL.y-topH*0.35,26*pL.s,10*pL.s);
+    ctx.fillStyle='#d62828';ctx.fillRect(pL.x-26*pL.s,pL.y-topH*0.35,13*pL.s,10*pL.s);
+
+    // Sağ Bina Cephesi
+    ctx.fillStyle=bColsR[i%bColsR.length];
+    ctx.beginPath();ctx.moveTo(W,pR.y);ctx.lineTo(pR.x,pR.y);ctx.lineTo(pR.x,pR.y-topH);ctx.lineTo(W,pR.y-topH*1.15);ctx.closePath();ctx.fill();
+    ctx.stroke();
+    // Sağ Dükkan Tentesi
+    ctx.fillStyle='#ffd166';ctx.fillRect(pR.x,pR.y-topH*0.35,26*pR.s,10*pR.s);
+  }
+
   // Fatma
-  let fp=proj(Math.sin(Date.now()*0.0025)*0.70,0.10),fs=fp.s;
+  let fp=proj(Math.sin(Date.now()*0.0025)*0.68,0.12),fs=fp.s;
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fp.x,fp.y-22*fs,14*fs,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#ff006e';ctx.beginPath();ctx.arc(fp.x,fp.y-35*fs,6*fs,0,Math.PI*2);ctx.fill();
 
