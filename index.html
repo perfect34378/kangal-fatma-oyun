@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#ff006e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
 <title>Kangal & Fatma: Aşk Kovalamacası</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -19,7 +22,7 @@
 <body>
   <div id="ui">
     <div id="scoreText">Mesafe: 0m</div>
-    <div id="heartText">❤️ 0</div>
+    <div id="heartText">🌹 0</div>
   </div>
   <canvas id="gameCanvas"></canvas>
   <div id="overlay">
@@ -29,6 +32,10 @@
   </div>
 
 <script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const overlay = document.getElementById('overlay');
@@ -50,7 +57,7 @@ let speed = 6;
 let score = 0;
 let roses = 0;
 let roadOffset = 0;
-let lane = 1; // 0: sol, 1: orta, 2: sağ
+let lane = 1;
 let obstacles = [];
 let collectibles = [];
 let frameCount = 0;
@@ -73,7 +80,6 @@ function resetGame() {
   loop();
 }
 
-// Dokunmatik Kaydırma Kontrolü
 let touchStartX = 0;
 window.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
 window.addEventListener('touchend', e => {
@@ -85,7 +91,6 @@ window.addEventListener('touchend', e => {
   }
 });
 
-// Klavye Desteği
 window.addEventListener('keydown', e => {
   if (!gameRunning) return;
   if (e.key === 'ArrowRight' && lane < 2) lane++;
@@ -95,26 +100,22 @@ window.addEventListener('keydown', e => {
 function spawnEntities() {
   if (frameCount % 55 === 0) {
     const obsLane = Math.floor(Math.random() * 3);
-    const types = ['📦', '🐈', '💧']; // Bakkal kasası, sokak kedisi, su birikintisi
+    const types = ['📦', '🐈', '💧'];
     obstacles.push({ lane: obsLane, y: -50, icon: types[Math.floor(Math.random() * types.length)] });
     
-    // Farklı bir şeride gül veya kemik koy
     let itemLane = (obsLane + 1 + Math.floor(Math.random() * 2)) % 3;
     collectibles.push({ lane: itemLane, y: -50, icon: Math.random() > 0.3 ? '🌹' : '🦴' });
   }
 }
 
 function drawRoad() {
-  // Asfalt
   ctx.fillStyle = '#2b2d42';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Kaldırımlar
   ctx.fillStyle = '#8d99ae';
   ctx.fillRect(0, 0, 14, canvas.height);
   ctx.fillRect(canvas.width - 14, 0, 14, canvas.height);
 
-  // Şerit çizgileri
   ctx.strokeStyle = 'rgba(255,255,255,0.35)';
   ctx.lineWidth = 4;
   ctx.setLineDash([30, 30]);
@@ -151,12 +152,10 @@ function loop() {
   drawRoad();
   spawnEntities();
 
-  // Önde Kaçan Fatma (Hafif sağa sola salınır)
   const fatmaX = canvas.width / 2 + Math.sin(frameCount * 0.04) * (canvas.width * 0.28);
   const fatmaY = 110 + Math.sin(frameCount * 0.1) * 6;
   drawCharacter(fatmaX, fatmaY, '🐩', 'FATMA', '#ffccd5');
 
-  // Toplanabilir Güller/Kemikler
   for (let i = collectibles.length - 1; i >= 0; i--) {
     let c = collectibles[i];
     c.y += speed;
@@ -172,7 +171,6 @@ function loop() {
     }
   }
 
-  // Engeller
   const kangalY = canvas.height - 130;
   for (let i = obstacles.length - 1; i >= 0; i--) {
     let o = obstacles[i];
@@ -190,7 +188,6 @@ function loop() {
     }
   }
 
-  // Kangal (Oyuncu)
   const kangalX = getLaneX(lane);
   const bounce = Math.sin(frameCount * 0.25) * 5;
   drawCharacter(kangalX, kangalY + bounce, '🐕', 'KANGAL', '#ffbe0b');
