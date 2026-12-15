@@ -62,29 +62,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 
 <div id="overUI" class="ui hide">
   <div class="maltese-wrap">
-    <!-- Beyaz Maltese Terrier (Fatma) SVG İkonu -->
     <svg width="86" height="86" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="50" cy="54" r="34" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="3"/>
-      <!-- Pofuduk Kulaklar -->
       <ellipse cx="22" cy="54" rx="11" ry="20" transform="rotate(12 22 54)" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2.5"/>
       <ellipse cx="78" cy="54" rx="11" ry="20" transform="rotate(-12 78 54)" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2.5"/>
-      <!-- Kafa Tüyleri -->
       <circle cx="38" cy="27" r="10" fill="#FFFFFF"/>
       <circle cx="62" cy="27" r="10" fill="#FFFFFF"/>
       <circle cx="50" cy="24" r="11" fill="#FFFFFF"/>
-      <!-- Pembe Fiyonk -->
       <path d="M50 22 L36 13 L38 27 Z" fill="#FF006E"/>
       <path d="M50 22 L64 13 L62 27 Z" fill="#FF006E"/>
       <circle cx="50" cy="21" r="4.5" fill="#FFBE0B"/>
-      <!-- Gözler -->
       <circle cx="39" cy="50" r="4.8" fill="#1E1B2E"/>
       <circle cx="61" cy="50" r="4.8" fill="#1E1B2E"/>
       <circle cx="40.5" cy="48.5" r="1.6" fill="#FFFFFF"/>
       <circle cx="62.5" cy="48.5" r="1.6" fill="#FFFFFF"/>
-      <!-- Burun & Ağız -->
       <ellipse cx="50" cy="60" rx="5.5" ry="4" fill="#1E1B2E"/>
       <path d="M44 66 Q50 71 56 66" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/>
-      <!-- Pembe Yanaklar -->
       <circle cx="32" cy="58" r="4" fill="#FF8FA3" opacity="0.6"/>
       <circle cx="68" cy="58" r="4" fill="#FF8FA3" opacity="0.6"/>
     </svg>
@@ -100,9 +93,10 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x56cfe1);
 scene.fog = new THREE.Fog(0x56cfe1, 28, 85);
 
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 100);
-camera.position.set(0, 4.6, 7.2);
-camera.lookAt(0, 1.4, -12);
+// 9:16 Dikey Ekran İçin Geniş ve Dengeli Kamera Açısı
+const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 5.4, 8.8);
+camera.lookAt(0, 1.3, -10);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -120,8 +114,10 @@ const dirLight = new THREE.DirectionalLight(0xfff3b0, 0.85);
 dirLight.position.set(8, 18, 10);
 scene.add(dirLight);
 
+const LANE_W = 2.35;
+
 const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(9.6, 120),
+  new THREE.PlaneGeometry(8.4, 120),
   new THREE.MeshLambertMaterial({ color: 0x3a3d52 })
 );
 road.rotation.x = -Math.PI / 2;
@@ -142,8 +138,8 @@ const bColors = [0xe76f51, 0xf4a261, 0xe9c46a, 0x2a9d8f, 0x457b9d, 0xe63946];
 
 for (let i = 0; i < 18; i++) {
   const z = -i * 6;
-  [-1.55, 1.55].forEach(x => {
-    const s = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 2.6), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+  [-1.22, 1.22].forEach(x => {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.03, 2.6), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
     s.position.set(x, 0.02, z);
     scene.add(s);
     strips.push(s);
@@ -154,7 +150,7 @@ for (let i = 0; i < 18; i++) {
       new THREE.BoxGeometry(4.2, h, 5.2),
       new THREE.MeshLambertMaterial({ color: bColors[(i + (side > 0 ? 2 : 0)) % bColors.length] })
     );
-    b.position.set(side * 7.2, h / 2, z);
+    b.position.set(side * 6.5, h / 2, z);
     scene.add(b);
     buildings.push(b);
   });
@@ -166,23 +162,23 @@ const bodyM = new THREE.MeshLambertMaterial({ color: 0xd4a359 });
 const darkM = new THREE.MeshLambertMaterial({ color: 0x2b2d42 });
 const redM = new THREE.MeshLambertMaterial({ color: 0xe63946 });
 
-const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 1.4), bodyM);
-torso.position.y = 0.95;
+const torso = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.1, 1.35), bodyM);
+torso.position.y = 0.9;
 kangal.add(torso);
 
-const collar = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.22, 1.46), redM);
-collar.position.y = 1.45;
+const collar = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 1.42), redM);
+collar.position.y = 1.4;
 kangal.add(collar);
 
-const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.9, 0.95), bodyM);
-head.position.set(0, 1.9, -0.2);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.85, 0.9), bodyM);
+head.position.set(0, 1.85, -0.2);
 kangal.add(head);
 
-const snout = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.45), darkM);
-snout.position.set(0, 1.75, -0.75);
+const snout = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.4, 0.42), darkM);
+snout.position.set(0, 1.7, -0.72);
 kangal.add(snout);
 
-const board = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.16, 2.2), new THREE.MeshLambertMaterial({ color: 0xff006e }));
+const board = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.16, 2.1), new THREE.MeshLambertMaterial({ color: 0xff006e }));
 board.position.y = 0.12;
 board.visible = false;
 kangal.add(board);
@@ -221,7 +217,6 @@ let state = 'START', score = 0, roses = 0, combo = 1, comboT = 0;
 let speed = 22, lane = 0, py = 0, vy = 0, groundY = 0;
 let isJumping = false, isSliding = false, slideT = 0, boardT = 0, magnetT = 0;
 let items = [], spawnT = 0;
-const LANE_W = 2.8;
 
 function clearItems() {
   items.forEach(it => scene.remove(it.mesh));
@@ -235,6 +230,8 @@ function startGame() {
   isJumping = false; isSliding = false; slideT = 0; boardT = 0; magnetT = 0;
   kangal.position.set(0, 0, 0);
   kangal.scale.set(1, 1, 1);
+  kangal.rotation.z = 0;
+  camera.position.set(0, 5.4, 8.8);
   board.visible = false;
   document.getElementById('boardTag').classList.add('hide');
   document.getElementById('startUI').classList.add('hide');
@@ -284,7 +281,7 @@ function spawnWave() {
     if (l === openLane) {
       for (let k = 0; k < 3; k++) {
         const gMesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.45),
+          new THREE.OctahedronGeometry(0.42),
           new THREE.MeshLambertMaterial({ color: 0xff006e })
         );
         gMesh.position.set(x, 1.1, -85 - k * 2.4);
@@ -292,7 +289,7 @@ function spawnWave() {
         items.push({ mesh: gMesh, lane: l, type: 'rose', h: 1.5 });
       }
       if (Math.random() < 0.18) {
-        const mMesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshLambertMaterial({ color: 0xffbe0b }));
+        const mMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshLambertMaterial({ color: 0xffbe0b }));
         mMesh.position.set(x, 1.2, -93);
         scene.add(mMesh);
         items.push({ mesh: mMesh, lane: l, type: 'magnet', h: 1.5 });
@@ -300,25 +297,25 @@ function spawnWave() {
     } else if (Math.random() < 0.72) {
       const r = Math.random();
       if (r < 0.36) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.2, 0.9), new THREE.MeshLambertMaterial({ color: 0xe63946 }));
-        m.position.set(x, 0.6, -85);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.15, 0.85), new THREE.MeshLambertMaterial({ color: 0xe63946 }));
+        m.position.set(x, 0.58, -85);
         scene.add(m);
         items.push({ mesh: m, lane: l, type: 'low', h: 1.2 });
       } else if (r < 0.68) {
         const grp = new THREE.Group();
-        const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 0.5), new THREE.MeshLambertMaterial({ color: 0xff9f1c }));
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.45, 0.45), new THREE.MeshLambertMaterial({ color: 0xff9f1c }));
         topBar.position.y = 2.25;
-        const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 0.3), darkM); p1.position.set(-1, 1.5, 0);
-        const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 0.3), darkM); p2.position.set(1, 1.5, 0);
+        const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3, 0.28), darkM); p1.position.set(-0.88, 1.5, 0);
+        const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3, 0.28), darkM); p2.position.set(0.88, 1.5, 0);
         grp.add(topBar, p1, p2);
         grp.position.set(x, 0, -85);
         scene.add(grp);
         items.push({ mesh: grp, lane: l, type: 'high', h: 3.0 });
       } else {
-        const bus = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.3, 8.5), new THREE.MeshLambertMaterial({ color: 0x3a86ff }));
-        bus.position.set(x, 1.15, -88);
+        const bus = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.2, 8.2), new THREE.MeshLambertMaterial({ color: 0x3a86ff }));
+        bus.position.set(x, 1.1, -88);
         scene.add(bus);
-        items.push({ mesh: bus, lane: l, type: 'bus', h: 2.3, len: 8.5 });
+        items.push({ mesh: bus, lane: l, type: 'bus', h: 2.2, len: 8.2 });
       }
     }
   });
@@ -334,7 +331,7 @@ function animate(now) {
   strips.forEach(s => { s.position.z += moveDist; if (s.position.z > 12) s.position.z -= 108; });
   buildings.forEach(b => { b.position.z += moveDist; if (b.position.z > 12) b.position.z -= 108; });
 
-  fatma.position.x = Math.sin(now * 0.0022) * 2.5;
+  fatma.position.x = Math.sin(now * 0.0022) * 2.1;
   fatma.position.y = Math.abs(Math.sin(now * 0.014)) * 0.35;
 
   if (state === 'PLAY') {
@@ -348,12 +345,20 @@ function animate(now) {
       if (boardT <= 0) { board.visible = false; document.getElementById('boardTag').classList.add('hide'); }
     }
 
+    // Yumuşak Şerit Geçişi + Hafif Sağa/Sola Yatma (Banking) + Dinamik Kamera Takibi
     const targetX = lane * LANE_W;
-    kangal.position.x += (targetX - kangal.position.x) * Math.min(1, dt * 16);
+    const dxLane = targetX - kangal.position.x;
+    kangal.position.x += dxLane * Math.min(1, dt * 16);
+    kangal.rotation.z = -dxLane * 0.14;
+
+    // Kamera karakteri yumuşakça takip eder -> Kenar şeritlerde asla kesilmez!
+    camera.position.x += (kangal.position.x * 0.55 - camera.position.x) * Math.min(1, dt * 10);
+    camera.position.y += ((5.4 + py * 0.35) - camera.position.y) * Math.min(1, dt * 8);
+    camera.lookAt(kangal.position.x * 0.35, 1.3 + py * 0.25, -10);
 
     let onBus = false;
     for (const it of items) {
-      if (it.type === 'bus' && Math.abs(it.mesh.position.x - kangal.position.x) < 1.1) {
+      if (it.type === 'bus' && Math.abs(it.mesh.position.x - kangal.position.x) < 0.95) {
         if (Math.abs(it.mesh.position.z) < (it.len / 2) + 0.5 && py >= it.h - 0.35) {
           onBus = true;
           groundY = it.h;
@@ -400,7 +405,7 @@ function animate(now) {
       }
 
       const zRange = it.type === 'bus' ? (it.len / 2 + 0.5) : 0.95;
-      if (Math.abs(it.mesh.position.z) < zRange && Math.abs(it.mesh.position.x - kangal.position.x) < 1.05) {
+      if (Math.abs(it.mesh.position.z) < zRange && Math.abs(it.mesh.position.x - kangal.position.x) < 0.95) {
         if (it.type === 'rose') {
           roses++; combo = Math.min(5, combo + 1); comboT = 2.5;
           beep(600, 'sine', 0.09, 920);
@@ -410,7 +415,7 @@ function animate(now) {
           scene.remove(it.mesh); items.splice(i, 1); continue;
         } else {
           let safe = false;
-          if (it.type === 'low' && py > 0.95) safe = true;
+          if (it.type === 'low' && py > 0.9) safe = true;
           if (it.type === 'high' && isSliding) safe = true;
           if (it.type === 'bus' && py >= it.h - 0.35) safe = true;
 
