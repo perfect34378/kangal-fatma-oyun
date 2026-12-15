@@ -9,11 +9,11 @@
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#1b1035;font-family:sans-serif;color:#fff}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,10,32,.84);z-index:10;text-align:center;padding:20px}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,10,32,.82);z-index:10;text-align:center;padding:20px}
 .hide{display:none!important}
 .btn{background:linear-gradient(180deg,#ff2e88,#c9004f);color:#fff;border:none;border-bottom:4px solid #7a002e;border-radius:20px;padding:16px 42px;font-size:20px;font-weight:900;margin-top:18px;box-shadow:0 8px 22px rgba(255,0,110,.5)}
-#hud{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;font-weight:900;font-size:17px}
-.pill{background:rgba(18,12,36,.78);padding:6px 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,.22)}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;font-weight:900;font-size:17px}
+.pill{background:rgba(18,12,36,.82);padding:7px 14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.28);box-shadow:0 4px 12px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -27,7 +27,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
   <h1 style="font-size:28px;color:#ffd166">KANGAL & FATMA</h1>
   <p style="margin-top:6px;color:#e0c3fc;font-size:14px">Sağa/Sola Kaydır • Yukarı Zıpla • Aşağı Eğil</p>
   <button class="btn" id="playBtn" onclick="go()">KOŞUYA BAŞLA</button>
-  <p style="margin-top:10px;font-size:11px;color:#4ade80">✓ SÜRÜM 9 HAZIR</p>
 </div>
 <div id="overUI" class="ui hide">
   <div style="font-size:48px">💔🐕</div>
@@ -78,10 +77,11 @@ c.addEventListener('touchend',e=>{
   else{sld=true;sldT=0.62;if(jmp)vy=-17;beep(200,'sawtooth',0.14,100);}
 },{passive:true});
 
+// Ufuk çizgisi en tepede (H * 0.13) -> Tam ekran derinlik
 function proj(l,z){
-  let hy=H*0.27,gy=H*1.02,p=Math.pow(z,1.42);
-  let y=hy+(gy-hy)*p,rw=W*0.09+W*0.56*p;
-  return{x:W/2+l*rw*0.60,y:y,s:0.24+1.02*p};
+  let hy=H*0.13,gy=H*1.03,p=Math.pow(z,1.38);
+  let y=hy+(gy-hy)*p,rw=W*0.08+W*0.60*p;
+  return{x:W/2+l*rw*0.58,y:y,s:0.26+1.06*p};
 }
 
 function burst(x,y,col){
@@ -125,28 +125,38 @@ function loop(){
     document.getElementById('cTxt').textContent='x'+combo;
   }else{off=(off+0.005)%1;}
 
-  let hy=H*0.27;
-  let sky=ctx.createLinearGradient(0,0,0,hy);sky.addColorStop(0,'#1d1135');sky.addColorStop(1,'#f38153');
+  let hy=H*0.13;
+  let sky=ctx.createLinearGradient(0,0,0,hy);sky.addColorStop(0,'#2b193d');sky.addColorStop(1,'#f08a5d');
   ctx.fillStyle=sky;ctx.fillRect(0,0,W,hy+2);
+  ctx.fillStyle='rgba(255,225,130,0.9)';ctx.beginPath();ctx.arc(W*0.5,hy*0.65,24,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#244235';ctx.fillRect(0,hy,W,H-hy);
 
-  // Mahalle Evleri & Bakkal Tenteleri
-  for(let i=0;i<5;i++){
-    let z=((i/5)+off*0.5)%1,L=proj(-1.68,z),R=proj(1.68,z),bw=70*L.s,bh=130*L.s;
+  // Yüksek Mahalle Binaları & Bakkal Tenteleri
+  for(let i=0;i<6;i++){
+    let z=((i/6)+off*0.5)%1,L=proj(-1.62,z),R=proj(1.62,z),bw=82*L.s,bh=175*L.s;
     ctx.fillStyle=i%2===0?'#e76f51':'#e9c46a';ctx.fillRect(L.x-bw,L.y-bh,bw,bh);
-    ctx.fillStyle='#d62828';ctx.fillRect(L.x-bw*0.9,L.y-bh*0.44,bw*0.95,12*L.s);
+    ctx.fillStyle='#d62828';ctx.fillRect(L.x-bw*0.9,L.y-bh*0.42,bw*0.95,14*L.s);
     ctx.fillStyle=i%2===0?'#2a9d8f':'#f4a261';ctx.fillRect(R.x,R.y-bh,bw,bh);
-    ctx.fillStyle='#e63946';ctx.fillRect(R.x-bw*0.05,R.y-bh*0.44,bw*0.95,12*R.s);
+    ctx.fillStyle='#e63946';ctx.fillRect(R.x-bw*0.05,R.y-bh*0.42,bw*0.95,14*R.s);
   }
 
-  // Tam 9:16 Yol
-  let tL=proj(-1.52,0),tR=proj(1.52,0),bL=proj(-1.52,1),bR=proj(1.52,1);
+  // En Tepeden En Alta Tam Ekran Yol
+  let tL=proj(-1.50,0),tR=proj(1.50,0),bL=proj(-1.50,1),bR=proj(1.50,1);
   ctx.fillStyle='#2b2d42';ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.lineTo(bL.x,bL.y);ctx.fill();
   ctx.strokeStyle='#ffd166';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(bL.x,bL.y);ctx.moveTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.stroke();
 
-  // Fatma (Pembe Fiyonklu Beyaz Maltese)
-  let fp=proj(Math.sin(Date.now()*0.0025)*0.72,0.13),fs=fp.s;
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fp.x,fp.y-22*fs,13*fs,0,Math.PI*2);ctx.fill();
+  // Kesikli Şerit Çizgileri
+  ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=3;
+  [-0.5,0.5].forEach(d=>{
+    for(let k=0;k<10;k++){
+      let z1=((k/10)+off)%1,z2=Math.min(1,z1+0.055);
+      if(z2>z1){let p1=proj(d,z1),p2=proj(d,z2);ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();}
+    }
+  });
+
+  // Fatma
+  let fp=proj(Math.sin(Date.now()*0.0025)*0.70,0.10),fs=fp.s;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fp.x,fp.y-22*fs,14*fs,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#ff006e';ctx.beginPath();ctx.arc(fp.x,fp.y-35*fs,6*fs,0,Math.PI*2);ctx.fill();
 
   // Engeller & Güller
@@ -167,16 +177,16 @@ function loop(){
     ctx.restore();
   });
 
-  // Özel Çizim Kangal
+  // Kangal
   if(st==='PLAY'){
     let pp=proj(vLane,0.86),s=pp.s,bob=jmp?0:Math.abs(Math.sin(run))*6;
     ctx.save();ctx.translate(pp.x,pp.y-py-bob);
     if(sld)ctx.scale(1.25,0.52);
-    ctx.fillStyle='#d4a359';ctx.beginPath();ctx.ellipse(0,-24*s,21*s,19*s,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#e63946';ctx.fillRect(-14*s,-40*s,28*s,6*s);
-    ctx.fillStyle='#dda15e';ctx.beginPath();ctx.arc(0,-50*s,17*s,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#2b2d42';ctx.beginPath();ctx.ellipse(0,-47*s,9*s,7*s,0,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.ellipse(-17*s,-50*s,5*s,11*s,0.2,0,Math.PI*2);ctx.ellipse(17*s,-50*s,5*s,11*s,-0.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#d4a359';ctx.beginPath();ctx.ellipse(0,-24*s,22*s,20*s,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e63946';ctx.fillRect(-15*s,-41*s,30*s,6*s);
+    ctx.fillStyle='#dda15e';ctx.beginPath();ctx.arc(0,-51*s,18*s,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#2b2d42';ctx.beginPath();ctx.ellipse(0,-48*s,9*s,7*s,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(-18*s,-51*s,5*s,11*s,0.2,0,Math.PI*2);ctx.ellipse(18*s,-51*s,5*s,11*s,-0.2,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
 
