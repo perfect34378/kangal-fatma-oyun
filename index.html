@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kangal & Fatma</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#1b1035;font-family:sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,10,32,.84);z-index:10;text-align:center;padding:20px}
+.hide{display:none!important}
+.btn{background:linear-gradient(180deg,#ff2e88,#c9004f);color:#fff;border:none;border-bottom:4px solid #7a002e;border-radius:20px;padding:16px 42px;font-size:20px;font-weight:900;margin-top:18px;box-shadow:0 8px 22px rgba(255,0,110,.5)}
+#hud{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;font-weight:900;font-size:17px}
+.pill{background:rgba(18,12,36,.78);padding:6px 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,.22)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hide">
+  <div class="pill">🌹 <span id="rTxt">0</span> <span style="color:#ffd166" id="cTxt">x1</span></div>
+  <div class="pill">🏆 <span id="sTxt">0</span></div>
+</div>
+<div id="startUI" class="ui">
+  <img src="icon%20(1).png" style="width:96px;height:96px;border-radius:24px;margin-bottom:10px;border:3px solid #ffd166" onerror="this.style.display='none'">
+  <h1 style="font-size:28px;color:#ffd166">KANGAL & FATMA</h1>
+  <p style="margin-top:6px;color:#e0c3fc;font-size:14px">Sağa/Sola Kaydır • Yukarı Zıpla • Aşağı Eğil</p>
+  <button class="btn" id="playBtn" onclick="go()">KOŞUYA BAŞLA</button>
+  <p style="margin-top:10px;font-size:11px;color:#4ade80">✓ SÜRÜM 9 HAZIR</p>
+</div>
+<div id="overUI" class="ui hide">
+  <div style="font-size:48px">💔🐕</div>
+  <h1 style="font-size:26px;color:#ff4d6d;margin-top:4px">FATMA KAÇTI!</h1>
+  <p style="margin-top:8px;font-size:17px">Skor: <b id="fScore">0</b> | Gül: <b id="fRose">0</b></p>
+  <button class="btn" id="reBtn" onclick="go()">TEKRAR KOVALA</button>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W=innerWidth,H=innerHeight;
+function rsz(){W=innerWidth;H=innerHeight;c.width=W;c.height=H;}
+addEventListener('resize',rsz);rsz();
+
+let ac=null;
+function beep(f,t,d,f2){
+  try{
+    if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    let o=ac.createOscillator(),g=ac.createGain();
+    o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);
+    if(f2)o.frequency.exponentialRampToValueAtTime(f2,ac.currentTime+d);
+    g.gain.setValueAtTime(0.1,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);
+  }catch(e){}
+}
+
+let st='START',score=0,roses=0,combo=1,cT=0,spd=0.011,off=0,lane=0,vLane=0,py=0,vy=0,jmp=false,sld=false,sldT=0,ents=[],parts=[],spT=0,run=0;
+
+function go(){
+  score=0;roses=0;combo=1;cT=0;spd=0.011;lane=0;vLane=0;py=0;vy=0;jmp=false;sld=false;ents=[];parts=[];spT=0.1;
+  st='PLAY';
+  document.getElementById('startUI').classList.add('hide');
+  document.getElementById('overUI').classList.add('hide');
+  document.getElementById('hud').classList.remove('hide');
+  beep(340,'triangle',0.08,520);
+}
+
+let tx=0,ty=0;
+c.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+c.addEventListener('touchend',e=>{
+  if(st!=='PLAY')return;
+  let dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)<15&&Math.abs(dy)<15){if(!jmp){jmp=true;sld=false;vy=15.5;beep(260,'sine',0.16,640);}return;}
+  if(Math.abs(dx)>Math.abs(dy)){
+    let n=Math.max(-1,Math.min(1,lane+(dx>0?1:-1)));
+    if(n!==lane){lane=n;beep(320,'triangle',0.07,480);}
+  }else if(dy<0){if(!jmp){jmp=true;sld=false;vy=15.5;beep(260,'sine',0.16,640);}}
+  else{sld=true;sldT=0.62;if(jmp)vy=-17;beep(200,'sawtooth',0.14,100);}
+},{passive:true});
+
+function proj(l,z){
+  let hy=H*0.27,gy=H*1.02,p=Math.pow(z,1.42);
+  let y=hy+(gy-hy)*p,rw=W*0.09+W*0.56*p;
+  return{x:W/2+l*rw*0.60,y:y,s:0.24+1.02*p};
+}
+
+function burst(x,y,col){
+  for(let i=0;i<8;i++)parts.push({x,y,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.8)*5,l:1,col});
+}
+
+function loop(){
+  if(st==='PLAY'){
+    off=(off+spd*2.2)%1;score+=spd*1200*combo;spd=Math.min(0.022,spd+0.000003);
+    vLane+=(lane-vLane)*0.22;run+=0.3;
+    if(jmp){py+=vy;vy-=0.92;if(py<=0){py=0;vy=0;jmp=false;}}
+    if(sld){sldT-=0.016;if(sldT<=0)sld=false;}
+    if(cT>0){cT-=0.016;if(cT<=0)combo=1;}
+    spT-=spd;
+    if(spT<=0){
+      spT=0.34;
+      let safe=[-1,0,1][Math.floor(Math.random()*3)];
+      [-1,0,1].forEach(l=>{
+        if(l===safe)ents.push({z:0.02,l:l,t:'rose'});
+        else if(Math.random()<0.65)ents.push({z:0.02,l:l,t:['crate','puddle','high'][Math.floor(Math.random()*3)]});
+      });
+    }
+    for(let i=ents.length-1;i>=0;i--){
+      let e=ents[i];e.z+=spd;
+      if(e.z>=0.82&&e.z<=0.92&&Math.abs(e.l-vLane)<0.42){
+        let p=proj(e.l,e.z);
+        if(e.t==='rose'){roses++;combo=Math.min(5,combo+1);cT=2.5;beep(600,'sine',0.1,900);burst(p.x,p.y-15,'#ff4d6d');ents.splice(i,1);continue;}
+        let ok=(e.t!=='high'&&py>26)||(e.t==='high'&&sld);
+        if(!ok){
+          st='OVER';beep(150,'sawtooth',0.3,55);
+          document.getElementById('hud').classList.add('hide');
+          document.getElementById('overUI').classList.remove('hide');
+          document.getElementById('fScore').textContent=Math.floor(score);
+          document.getElementById('fRose').textContent=roses;
+        }
+      }
+      if(e.z>1.08)ents.splice(i,1);
+    }
+    document.getElementById('rTxt').textContent=roses;
+    document.getElementById('sTxt').textContent=Math.floor(score);
+    document.getElementById('cTxt').textContent='x'+combo;
+  }else{off=(off+0.005)%1;}
+
+  let hy=H*0.27;
+  let sky=ctx.createLinearGradient(0,0,0,hy);sky.addColorStop(0,'#1d1135');sky.addColorStop(1,'#f38153');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,hy+2);
+  ctx.fillStyle='#244235';ctx.fillRect(0,hy,W,H-hy);
+
+  // Mahalle Evleri & Bakkal Tenteleri
+  for(let i=0;i<5;i++){
+    let z=((i/5)+off*0.5)%1,L=proj(-1.68,z),R=proj(1.68,z),bw=70*L.s,bh=130*L.s;
+    ctx.fillStyle=i%2===0?'#e76f51':'#e9c46a';ctx.fillRect(L.x-bw,L.y-bh,bw,bh);
+    ctx.fillStyle='#d62828';ctx.fillRect(L.x-bw*0.9,L.y-bh*0.44,bw*0.95,12*L.s);
+    ctx.fillStyle=i%2===0?'#2a9d8f':'#f4a261';ctx.fillRect(R.x,R.y-bh,bw,bh);
+    ctx.fillStyle='#e63946';ctx.fillRect(R.x-bw*0.05,R.y-bh*0.44,bw*0.95,12*R.s);
+  }
+
+  // Tam 9:16 Yol
+  let tL=proj(-1.52,0),tR=proj(1.52,0),bL=proj(-1.52,1),bR=proj(1.52,1);
+  ctx.fillStyle='#2b2d42';ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.lineTo(bL.x,bL.y);ctx.fill();
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(bL.x,bL.y);ctx.moveTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.stroke();
+
+  // Fatma (Pembe Fiyonklu Beyaz Maltese)
+  let fp=proj(Math.sin(Date.now()*0.0025)*0.72,0.13),fs=fp.s;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fp.x,fp.y-22*fs,13*fs,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff006e';ctx.beginPath();ctx.arc(fp.x,fp.y-35*fs,6*fs,0,Math.PI*2);ctx.fill();
+
+  // Engeller & Güller
+  ents.sort((a,b)=>a.z-b.z).forEach(e=>{
+    let p=proj(e.l,e.z),s=p.s;ctx.save();ctx.translate(p.x,p.y);
+    if(e.t==='crate'){
+      ctx.fillStyle='#bc6c25';ctx.fillRect(-26*s,-42*s,52*s,42*s);
+      ctx.strokeStyle='#582f0e';ctx.lineWidth=3*s;ctx.strokeRect(-26*s,-42*s,52*s,42*s);
+    }else if(e.t==='puddle'){
+      ctx.fillStyle='#00b4d8';ctx.beginPath();ctx.ellipse(0,-2*s,32*s,11*s,0,0,Math.PI*2);ctx.fill();
+    }else if(e.t==='high'){
+      ctx.strokeStyle='#adb5bd';ctx.lineWidth=4*s;ctx.beginPath();ctx.moveTo(-34*s,0);ctx.lineTo(-34*s,-70*s);ctx.lineTo(34*s,-70*s);ctx.lineTo(34*s,0);ctx.stroke();
+      ctx.fillStyle='#ff006e';ctx.fillRect(-28*s,-68*s,56*s,24*s);
+    }else{
+      ctx.fillStyle='#e63946';ctx.beginPath();ctx.arc(0,-18*s,11*s,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#2b9348';ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(0,-7*s);ctx.lineTo(0,4*s);ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  // Özel Çizim Kangal
+  if(st==='PLAY'){
+    let pp=proj(vLane,0.86),s=pp.s,bob=jmp?0:Math.abs(Math.sin(run))*6;
+    ctx.save();ctx.translate(pp.x,pp.y-py-bob);
+    if(sld)ctx.scale(1.25,0.52);
+    ctx.fillStyle='#d4a359';ctx.beginPath();ctx.ellipse(0,-24*s,21*s,19*s,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e63946';ctx.fillRect(-14*s,-40*s,28*s,6*s);
+    ctx.fillStyle='#dda15e';ctx.beginPath();ctx.arc(0,-50*s,17*s,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#2b2d42';ctx.beginPath();ctx.ellipse(0,-47*s,9*s,7*s,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(-17*s,-50*s,5*s,11*s,0.2,0,Math.PI*2);ctx.ellipse(17*s,-50*s,5*s,11*s,-0.2,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+
+  for(let i=parts.length-1;i>=0;i--){
+    let pt=parts[i];pt.x+=pt.vx;pt.y+=pt.vy;pt.l-=0.04;
+    if(pt.l<=0){parts.splice(i,1);continue;}
+    ctx.globalAlpha=pt.l;ctx.fillStyle=pt.col;ctx.beginPath();ctx.arc(pt.x,pt.y,4,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
