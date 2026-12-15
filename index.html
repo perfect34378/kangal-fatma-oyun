@@ -14,7 +14,7 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
-      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
     }
     html, body {
       width: 100%;
@@ -24,9 +24,13 @@
       font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
     #gameCanvas {
+      position: fixed;
+      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
+      z-index: 1;
     }
     .overlay {
       position: fixed;
@@ -36,12 +40,11 @@
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background: radial-gradient(circle at top, rgba(46, 26, 71, 0.88), rgba(16, 13, 30, 0.95));
-      backdrop-filter: blur(6px);
-      z-index: 10;
+      background: radial-gradient(circle at top, rgba(46, 26, 71, 0.82), rgba(16, 13, 30, 0.90));
+      z-index: 20;
       text-align: center;
       color: #fff;
-      transition: opacity 0.25s ease;
+      pointer-events: auto;
     }
     .hidden {
       display: none !important;
@@ -67,7 +70,6 @@
       background: linear-gradient(180deg, #fff 10%, #ffd166 90%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      text-shadow: 0 4px 18px rgba(255, 0, 110, 0.4);
       margin-bottom: 6px;
     }
     .subtitle {
@@ -99,18 +101,20 @@
       margin-top: 2px;
     }
     .btn-play {
+      position: relative;
+      z-index: 30;
       background: linear-gradient(180deg, #ff2a85 0%, #d90452 100%);
       color: #fff;
       border: none;
       border-bottom: 5px solid #8f0035;
       border-radius: 22px;
-      padding: 16px 46px;
+      padding: 18px 48px;
       font-size: 20px;
       font-weight: 900;
       letter-spacing: 1px;
       cursor: pointer;
+      touch-action: manipulation;
       box-shadow: 0 10px 25px rgba(255, 0, 110, 0.5);
-      transition: transform 0.1s ease;
     }
     .btn-play:active {
       transform: translateY(3px);
@@ -146,7 +150,7 @@
       flex-direction: column;
       gap: 8px;
       pointer-events: none;
-      z-index: 5;
+      z-index: 15;
     }
     .hud-top {
       display: flex;
@@ -156,7 +160,6 @@
     .pill {
       background: rgba(20, 17, 36, 0.72);
       border: 1.5px solid rgba(255, 255, 255, 0.2);
-      backdrop-filter: blur(4px);
       border-radius: 999px;
       padding: 6px 14px;
       color: #fff;
@@ -195,16 +198,18 @@
     }
     #soundToggle {
       pointer-events: auto;
+      touch-action: manipulation;
       background: rgba(20, 17, 36, 0.72);
       border: 1.5px solid rgba(255, 255, 255, 0.2);
       color: #fff;
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       font-size: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -216,7 +221,7 @@
     <div class="hud-top">
       <div class="pill">🌹 <span id="roseCount">0</span> <span class="combo-badge" id="comboText">x1</span></div>
       <div class="pill">🏆 <span id="scoreText">0</span></div>
-      <button id="soundToggle" aria-label="Sesi Aç/Kapat">🔊</button>
+      <button type="button" id="soundToggle" onclick="toggleSound()">🔊</button>
     </div>
     <div class="love-bar-wrap">
       <div class="love-bar-fill" id="loveBar"></div>
@@ -238,7 +243,7 @@
         <div class="stat-val" id="totalRosesStart">0</div>
       </div>
     </div>
-    <button class="btn-play" id="startBtn">KOŞUYA BAŞLA</button>
+    <button type="button" class="btn-play" id="startBtn" onclick="startGame()">KOŞUYA BAŞLA</button>
     <div class="controls-hint">
       <div class="hint-box"><span>⬅️ ➡️</span>Şerit Değiştir</div>
       <div class="hint-box"><span>⬆️</span>Zıpla</div>
@@ -261,19 +266,19 @@
         <div class="stat-val" id="finalRoses">0</div>
       </div>
     </div>
-    <button class="btn-play" id="restartBtn">TEKRAR KOVALA</button>
+    <button type="button" class="btn-play" id="restartBtn" onclick="startGame()">TEKRAR KOVALA</button>
   </div>
 
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    // Ekran boyutlandırma
-    let W = 0, H = 0;
+    let W = window.innerWidth || 360;
+    let H = window.innerHeight || 740;
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
+      W = window.innerWidth || 360;
+      H = window.innerHeight || 740;
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -281,7 +286,7 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // Basit Dahili Ses Motoru (Web Audio API - Dosya Gerektirmez)
+    // Dahili Ses Motoru
     let soundEnabled = true;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -323,10 +328,10 @@
       crash: () => playTone(160, 'sawtooth', 0.35, 0.18, 55)
     };
 
-    document.getElementById('soundToggle').addEventListener('click', () => {
+    function toggleSound() {
       soundEnabled = !soundEnabled;
       document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
-    });
+    }
 
     // Kayıtlı Veriler
     let bestScore = parseInt(localStorage.getItem('kf_best') || '0', 10);
@@ -335,7 +340,7 @@
     document.getElementById('totalRosesStart').textContent = totalRoses;
 
     // Oyun Durumu
-    let state = 'START'; // START, PLAYING, GAMEOVER
+    let state = 'START';
     let score = 0;
     let roses = 0;
     let combo = 1;
@@ -363,11 +368,10 @@
       "Sular üstümüze sıçradı!"
     ];
 
-    // Oyuncu (Kangal)
     const player = {
-      lane: 0,       // -1 (sol), 0 (orta), 1 (sağ)
+      lane: 0,
       visualLane: 0,
-      y: 0,          // Zıplama yüksekliği
+      y: 0,
       vy: 0,
       isJumping: false,
       isSliding: false,
@@ -375,8 +379,7 @@
       runCycle: 0
     };
 
-    // Nesneler ve Parçacıklar
-    let entities = []; // { z: 0..1, lane: -1|0|1, type: 'crate'|'puddle'|'clothesline'|'rose'|'magnet'|'bone' }
+    let entities = [];
     let particles = [];
     let spawnTimer = 0;
 
@@ -409,6 +412,7 @@
       speed = 0.011;
       entities = [];
       particles = [];
+      spawnTimer = 0.1;
       player.lane = 0;
       player.visualLane = 0;
       player.y = 0;
@@ -420,26 +424,27 @@
     }
 
     function startGame() {
+      resize();
       resetGame();
       state = 'PLAYING';
       document.getElementById('startScreen').classList.add('hidden');
       document.getElementById('gameOverScreen').classList.add('hidden');
       document.getElementById('hud').classList.remove('hidden');
+      sfx.lane();
     }
 
-    document.getElementById('startBtn').addEventListener('click', startGame);
-    document.getElementById('restartBtn').addEventListener('click', startGame);
-
-    // Kontroller (Swipe + Klavye)
+    // Kontroller (Sadece Canvas Üzerinde Dokunma)
     let touchStartX = 0, touchStartY = 0;
-    window.addEventListener('touchstart', (e) => {
+    canvas.addEventListener('touchstart', (e) => {
       if (state !== 'PLAYING') return;
+      e.preventDefault();
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
-    }, { passive: true });
+    }, { passive: false });
 
-    window.addEventListener('touchend', (e) => {
+    canvas.addEventListener('touchend', (e) => {
       if (state !== 'PLAYING') return;
+      e.preventDefault();
       const dx = e.changedTouches[0].clientX - touchStartX;
       const dy = e.changedTouches[0].clientY - touchStartY;
       if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
@@ -453,7 +458,7 @@
         if (dy < 0) jump();
         else slide();
       }
-    }, { passive: true });
+    }, { passive: false });
 
     window.addEventListener('keydown', (e) => {
       if (state !== 'PLAYING') return;
@@ -488,17 +493,16 @@
         player.isSliding = true;
         player.slideTimer = 0.65;
         if (player.isJumping) {
-          player.vy = -18; // Hızlı yere iniş
+          player.vy = -18;
         }
         sfx.slide();
       }
     }
 
-    // 3D Perspektif İzdüşüm Fonksiyonu (z: 0 ufuk çizgisi -> 1 en ön)
     function project(lane, z) {
       const horizonY = H * 0.30;
       const groundY = H * 0.94;
-      const p = Math.pow(z, 1.45); // Derinlik eğrisi
+      const p = Math.pow(z, 1.45);
       const y = horizonY + (groundY - horizonY) * p;
       const roadHalfWidth = (W * 0.08) + (W * 0.44) * p;
       const laneOffset = (lane * roadHalfWidth * 0.62);
@@ -507,16 +511,13 @@
       return { x, y, scale, roadHalfWidth };
     }
 
-    // Nesne Üretici
     function spawnRow() {
       const lanes = [-1, 0, 1];
-      // En az 1 şerit her zaman açık kalsın
       const safeLane = lanes[Math.floor(Math.random() * 3)];
       const obstacleTypes = ['crate', 'puddle', 'clothesline'];
 
       lanes.forEach(lane => {
         if (lane === safeLane) {
-          // Güvenli şeride gül dizisi veya güçlendirici koy
           const roll = Math.random();
           if (roll < 0.72) {
             entities.push({ z: 0.02, lane, type: 'rose' });
@@ -530,9 +531,7 @@
       });
     }
 
-    // Çizim Yardımcıları
     function drawBackground() {
-      // Gökyüzü (Sıcak gün batımı / mahalle havası)
       const sky = ctx.createLinearGradient(0, 0, 0, H * 0.32);
       if (superLoveTimer > 0) {
         sky.addColorStop(0, '#ff006e');
@@ -545,18 +544,15 @@
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H * 0.33);
 
-      // Güneş / Ay
       ctx.fillStyle = 'rgba(255, 225, 130, 0.85)';
       ctx.beginPath();
       ctx.arc(W * 0.5, H * 0.23, 38, 0, Math.PI * 2);
       ctx.fill();
 
-      // Zemin (Kaldırım / Mahalle Çevresi)
       const horizonY = H * 0.30;
       ctx.fillStyle = '#2d4739';
       ctx.fillRect(0, horizonY, W, H - horizonY);
 
-      // Akan Mahalle Binaları ve Bakkal Detayları (Yan Şeritler)
       for (let i = 0; i < 6; i++) {
         const z = ((i / 6) + roadOffset * 0.5) % 1;
         const leftEdge = project(-1.85, z);
@@ -564,21 +560,17 @@
         const bW = 68 * leftEdge.scale;
         const bH = 125 * leftEdge.scale;
 
-        // Sol bina (Bakkal renkleri)
         ctx.fillStyle = i % 2 === 0 ? '#e07a5f' : '#f2cc8f';
         ctx.fillRect(leftEdge.x - bW, leftEdge.y - bH, bW, bH);
-        // Kırmızı-beyaz tente
         ctx.fillStyle = '#d62828';
         ctx.fillRect(leftEdge.x - bW * 0.9, leftEdge.y - bH * 0.45, bW * 0.95, 12 * leftEdge.scale);
 
-        // Sağ bina
         ctx.fillStyle = i % 2 === 0 ? '#81b29a' : '#f4a261';
         ctx.fillRect(rightEdge.x, rightEdge.y - bH, bW, bH);
         ctx.fillStyle = '#2a9d8f';
         ctx.fillRect(rightEdge.x - bW * 0.05, rightEdge.y - bH * 0.45, bW * 0.95, 12 * rightEdge.scale);
       }
 
-      // 3 Şeritli Arnavut Kaldırımı Yol
       const topL = project(-1.55, 0);
       const topR = project(1.55, 0);
       const botL = project(-1.55, 1);
@@ -596,7 +588,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Yol Kenar Bordürleri
       ctx.strokeStyle = '#ffd166';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -606,7 +597,6 @@
       ctx.lineTo(botR.x, botR.y);
       ctx.stroke();
 
-      // Şerit Ayırıcı Kesikli Çizgiler
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
       ctx.lineWidth = 3;
       [-0.5, 0.5].forEach(div => {
@@ -626,20 +616,17 @@
     }
 
     function drawFatma() {
-      // Ufukta önde nazlı nazlı kaçan Fatma
       const fatmaLane = Math.sin(performance.now() * 0.0025) * 0.75;
       const pos = project(fatmaLane, 0.14);
       const bob = Math.abs(Math.sin(performance.now() * 0.012)) * 8 * pos.scale;
 
       ctx.save();
       ctx.translate(pos.x, pos.y - bob);
-      // Gölge
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
       ctx.beginPath();
       ctx.ellipse(0, 6 * pos.scale, 18 * pos.scale, 6 * pos.scale, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Fatma karakteri (Beyaz Maltese temsili + Pembe Fiyonk)
       ctx.font = `${Math.round(44 * pos.scale)}px serif`;
       ctx.textAlign = 'center';
       ctx.fillText('🐩', 0, 0);
@@ -651,4 +638,30 @@
     function drawEntity(ent) {
       const pos = project(ent.lane, ent.z);
       const s = pos.scale;
-      ctx.save()
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4 * s, 26 * s, 9 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.textAlign = 'center';
+      if (ent.type === 'crate') {
+        ctx.fillStyle = '#bc6c25';
+        ctx.strokeStyle = '#603808';
+        ctx.lineWidth = 3 * s;
+        const w = 52 * s, h = 42 * s;
+        ctx.fillRect(-w / 2, -h, w, h);
+        ctx.strokeRect(-w / 2, -h, w, h);
+        ctx.font = `${Math.round(24 * s)}px serif`;
+        ctx.fillText('🍅', 0, -h * 0.35);
+      } else if (ent.type === 'puddle') {
+        ctx.fillStyle = '#4cc9f0';
+        ctx.beginPath();
+        ctx.ellipse(0, -2 * s, 30 * s, 11 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = `${Math.round(22 * s)}px serif`;
+        ctx.fillText('💦', 0, -6 * s);
+      } else if (ent.type === 'clothesline') {
+        ctx.strokeStyle = '#adb5bd';
