@@ -1,0 +1,19 @@
+{
+  "name": "Kangal & Fatma: Aşk Kovalamacası",
+  "short_name": "Kangal & Fatma",
+  "description": "Kangal ile Fatma'nın mahalledeki komik aşk kovalamacası!",
+  "start_url": "/kangal-fatma-oyun/",
+  "scope": "/kangal-fatma-oyun/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#1a1a2e",
+  "theme_color": "#ff006e",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
