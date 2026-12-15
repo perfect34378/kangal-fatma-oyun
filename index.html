@@ -3,17 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Kangal & Fatma 3D</title>
+<title>Kangal & Fatma</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#4cc9f0;font-family:sans-serif;color:#fff}
+html,body{width:100%;height:100%;overflow:hidden;background:#4cc9f0;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#fff}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,12,35,.78);z-index:10;text-align:center;padding:20px}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,12,35,.80);z-index:10;text-align:center;padding:20px}
 .hide{display:none!important}
-.btn{background:linear-gradient(180deg,#ff2e88,#c9004f);color:#fff;border:none;border-bottom:4px solid #7a002e;border-radius:20px;padding:16px 42px;font-size:20px;font-weight:900;margin-top:18px;box-shadow:0 8px 24px rgba(255,0,110,.55)}
+.logo{width:96px;height:96px;border-radius:24px;margin-bottom:12px;border:3px solid #ffd166;box-shadow:0 10px 26px rgba(255,0,110,.45)}
+.title{font-size:29px;font-weight:900;letter-spacing:.5px;background:linear-gradient(180deg,#fff 15%,#ffd166 90%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
+.sub{margin-top:4px;color:#e0c3fc;font-size:13px;font-weight:600}
+.btn{background:linear-gradient(180deg,#ff2e88,#c9004f);color:#fff;border:none;border-bottom:4px solid #7a002e;border-radius:22px;padding:16px 44px;font-size:20px;font-weight:900;letter-spacing:.8px;margin-top:18px;box-shadow:0 8px 24px rgba(255,0,110,.55);cursor:pointer}
+.btn:active{transform:translateY(3px);border-bottom-width:2px}
+.ctrl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:340px;margin-top:20px}
+.ctrl-card{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px 10px;display:flex;align-items:center;gap:10px;text-align:left;backdrop-filter:blur(4px)}
+.ctrl-ico{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,rgba(255,46,136,.35),rgba(255,209,102,.25));border:1px solid rgba(255,209,102,.4);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.ctrl-txt b{display:block;font-size:12px;color:#ffd166;font-weight:800;margin-bottom:2px}
+.ctrl-txt span{display:block;font-size:10.5px;color:#e8e2f5;line-height:1.25}
 #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;z-index:5;pointer-events:none;font-weight:900}
 .pill{background:rgba(18,12,36,.82);padding:7px 14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.3);font-size:16px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 #boardTag{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#ffbe0b;color:#111;padding:6px 16px;border-radius:99px;font-weight:900;font-size:13px;z-index:5;pointer-events:none}
+.maltese-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;margin-bottom:8px}
+.heart-badge{position:absolute;top:-6px;right:-10px;font-size:26px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
@@ -25,21 +36,66 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="boardTag" class="hide">🛹 KAYKAY AKTİF!</div>
 
 <div id="startUI" class="ui">
-  <img src="icon%20(1).png" style="width:94px;height:94px;border-radius:24px;margin-bottom:10px;border:3px solid #ffd166" onerror="this.style.display='none'">
-  <h1 style="font-size:28px;color:#ffd166">KANGAL & FATMA 3D</h1>
-  <p style="margin-top:6px;color:#e0c3fc;font-size:13px">Kaydır: Yön / Zıpla / Eğil • Çift Tıkla: Kaykay</p>
+  <img src="icon%20(1).png" class="logo" alt="Kangal & Fatma" onerror="this.style.display='none'">
+  <h1 class="title">KANGAL & FATMA</h1>
+  <p class="sub">Mahallede Büyük Aşk Kovalamacası</p>
   <button class="btn" onclick="startGame()">KOŞUYA BAŞLA</button>
+  <div class="ctrl-grid">
+    <div class="ctrl-card">
+      <div class="ctrl-ico">↔️</div>
+      <div class="ctrl-txt"><b>Sağa / Sola Kaydır</b><span>Şerit değiştir, engellerden kaç</span></div>
+    </div>
+    <div class="ctrl-card">
+      <div class="ctrl-ico">⬆️</div>
+      <div class="ctrl-txt"><b>Yukarı Kaydır</b><span>Bariyerlerin ve araçların üstüne zıpla</span></div>
+    </div>
+    <div class="ctrl-card">
+      <div class="ctrl-ico">⬇️</div>
+      <div class="ctrl-txt"><b>Aşağı Kaydır</b><span>Panoların altından kay / havada hızlı in</span></div>
+    </div>
+    <div class="ctrl-card">
+      <div class="ctrl-ico">🛹</div>
+      <div class="ctrl-txt"><b>Çift Dokun</b><span>Kaykayı aç, çarpmalara karşı korun</span></div>
+    </div>
+  </div>
 </div>
 
 <div id="overUI" class="ui hide">
-  <div style="font-size:48px">💔🐕</div>
-  <h1 style="font-size:26px;color:#ff4d6d;margin-top:4px">YAKALANDIN!</h1>
-  <p style="margin-top:8px;font-size:17px">Skor: <b id="fScore">0</b> | Gül: <b id="fRose">0</b></p>
+  <div class="maltese-wrap">
+    <!-- Beyaz Maltese Terrier (Fatma) SVG İkonu -->
+    <svg width="86" height="86" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="54" r="34" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="3"/>
+      <!-- Pofuduk Kulaklar -->
+      <ellipse cx="22" cy="54" rx="11" ry="20" transform="rotate(12 22 54)" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2.5"/>
+      <ellipse cx="78" cy="54" rx="11" ry="20" transform="rotate(-12 78 54)" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2.5"/>
+      <!-- Kafa Tüyleri -->
+      <circle cx="38" cy="27" r="10" fill="#FFFFFF"/>
+      <circle cx="62" cy="27" r="10" fill="#FFFFFF"/>
+      <circle cx="50" cy="24" r="11" fill="#FFFFFF"/>
+      <!-- Pembe Fiyonk -->
+      <path d="M50 22 L36 13 L38 27 Z" fill="#FF006E"/>
+      <path d="M50 22 L64 13 L62 27 Z" fill="#FF006E"/>
+      <circle cx="50" cy="21" r="4.5" fill="#FFBE0B"/>
+      <!-- Gözler -->
+      <circle cx="39" cy="50" r="4.8" fill="#1E1B2E"/>
+      <circle cx="61" cy="50" r="4.8" fill="#1E1B2E"/>
+      <circle cx="40.5" cy="48.5" r="1.6" fill="#FFFFFF"/>
+      <circle cx="62.5" cy="48.5" r="1.6" fill="#FFFFFF"/>
+      <!-- Burun & Ağız -->
+      <ellipse cx="50" cy="60" rx="5.5" ry="4" fill="#1E1B2E"/>
+      <path d="M44 66 Q50 71 56 66" stroke="#1E1B2E" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Pembe Yanaklar -->
+      <circle cx="32" cy="58" r="4" fill="#FF8FA3" opacity="0.6"/>
+      <circle cx="68" cy="58" r="4" fill="#FF8FA3" opacity="0.6"/>
+    </svg>
+    <span class="heart-badge">💔</span>
+  </div>
+  <h1 style="font-size:28px;font-weight:900;color:#ff4d6d;letter-spacing:.5px">FATMA KAÇTI!</h1>
+  <p style="margin-top:8px;font-size:17px;color:#f1ebff">Skor: <b id="fScore" style="color:#ffd166">0</b> &nbsp;|&nbsp; Gül: <b id="fRose" style="color:#ff758f">0</b></p>
   <button class="btn" onclick="startGame()">TEKRAR KOVALA</button>
 </div>
 
 <script>
-// GERÇEK 3D SAHNE & KAMERA (SUBWAY SURFERS PERSPEKTİFİ)
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x56cfe1);
 scene.fog = new THREE.Fog(0x56cfe1, 28, 85);
@@ -59,28 +115,27 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-// Işıklar
 scene.add(new THREE.AmbientLight(0xffffff, 0.72));
 const dirLight = new THREE.DirectionalLight(0xfff3b0, 0.85);
 dirLight.position.set(8, 18, 10);
 scene.add(dirLight);
 
-// Zemin (3 Şeritli Yol + Kaldırımlar)
-const roadGeo = new THREE.PlaneGeometry(9.6, 120);
-const roadMat = new THREE.MeshLambertMaterial({ color: 0x3a3d52 });
-const road = new THREE.Mesh(roadGeo, roadMat);
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(9.6, 120),
+  new THREE.MeshLambertMaterial({ color: 0x3a3d52 })
+);
 road.rotation.x = -Math.PI / 2;
 road.position.z = -45;
 scene.add(road);
 
-const sideGeo = new THREE.PlaneGeometry(40, 120);
-const sideMat = new THREE.MeshLambertMaterial({ color: 0x52b788 });
-const sideGround = new THREE.Mesh(sideGeo, sideMat);
+const sideGround = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 120),
+  new THREE.MeshLambertMaterial({ color: 0x52b788 })
+);
 sideGround.rotation.x = -Math.PI / 2;
 sideGround.position.set(0, -0.02, -45);
 scene.add(sideGround);
 
-// Şerit Çizgileri & Akan Binalar
 const strips = [];
 const buildings = [];
 const bColors = [0xe76f51, 0xf4a261, 0xe9c46a, 0x2a9d8f, 0x457b9d, 0xe63946];
@@ -105,7 +160,7 @@ for (let i = 0; i < 18; i++) {
   });
 }
 
-// 3D KANGAL KARAKTERİ
+// Kangal
 const kangal = new THREE.Group();
 const bodyM = new THREE.MeshLambertMaterial({ color: 0xd4a359 });
 const darkM = new THREE.MeshLambertMaterial({ color: 0x2b2d42 });
@@ -127,7 +182,6 @@ const snout = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.45), darkM);
 snout.position.set(0, 1.75, -0.75);
 kangal.add(snout);
 
-// Kaykay (Hoverboard)
 const board = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.16, 2.2), new THREE.MeshLambertMaterial({ color: 0xff006e }));
 board.position.y = 0.12;
 board.visible = false;
@@ -135,7 +189,7 @@ kangal.add(board);
 
 scene.add(kangal);
 
-// 3D FATMA (Önde Koşan Hedef)
+// Fatma (Maltese Terrier)
 const fatma = new THREE.Group();
 const whiteM = new THREE.MeshLambertMaterial({ color: 0xffffff });
 const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 1.1), whiteM);
@@ -150,7 +204,6 @@ fatma.add(bow);
 fatma.position.set(0, 0, -16);
 scene.add(fatma);
 
-// Ses Efektleri
 let ac = null;
 function beep(f, t, d, f2) {
   try {
@@ -164,7 +217,6 @@ function beep(f, t, d, f2) {
   } catch (e) {}
 }
 
-// Oyun Değişkenleri
 let state = 'START', score = 0, roses = 0, combo = 1, comboT = 0;
 let speed = 22, lane = 0, py = 0, vy = 0, groundY = 0;
 let isJumping = false, isSliding = false, slideT = 0, boardT = 0, magnetT = 0;
@@ -192,7 +244,6 @@ function startGame() {
   beep(340, 'triangle', 0.08, 520);
 }
 
-// Subway Surfers Kontrolleri (Kaydırma + Çift Tık Kaykay)
 let tx = 0, ty = 0, lastTap = 0;
 addEventListener('touchstart', e => {
   if (state !== 'PLAY') return;
@@ -220,19 +271,17 @@ addEventListener('touchend', e => {
     if (!isJumping) { isJumping = true; isSliding = false; vy = 15.5; beep(260, 'sine', 0.16, 640); }
   } else {
     isSliding = true; slideT = 0.65;
-    if (isJumping) vy = -26; // Havada aşağı kaydırınca anında yere iner (Fast Fall)
+    if (isJumping) vy = -26;
     beep(200, 'sawtooth', 0.14, 100);
   }
 }, { passive: true });
 
-// Engeller & Toplanabilirler (Alçak, Yüksek, Üstüne Çıkılan Kamyonet, Gül, Mıknatıs)
 function spawnWave() {
   const lanes = [-1, 0, 1];
   const openLane = lanes[Math.floor(Math.random() * 3)];
   lanes.forEach(l => {
     const x = l * LANE_W;
     if (l === openLane) {
-      // 3'lü Gül Dizisi veya Mıknatıs
       for (let k = 0; k < 3; k++) {
         const gMesh = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.45),
@@ -251,13 +300,11 @@ function spawnWave() {
     } else if (Math.random() < 0.72) {
       const r = Math.random();
       if (r < 0.36) {
-        // 1. Alçak Engel (Zıpla)
         const m = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.2, 0.9), new THREE.MeshLambertMaterial({ color: 0xe63946 }));
         m.position.set(x, 0.6, -85);
         scene.add(m);
         items.push({ mesh: m, lane: l, type: 'low', h: 1.2 });
       } else if (r < 0.68) {
-        // 2. Yüksek Bariyer (Altından Kay)
         const grp = new THREE.Group();
         const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 0.5), new THREE.MeshLambertMaterial({ color: 0xff9f1c }));
         topBar.position.y = 2.25;
@@ -268,7 +315,6 @@ function spawnWave() {
         scene.add(grp);
         items.push({ mesh: grp, lane: l, type: 'high', h: 3.0 });
       } else {
-        // 3. Subway Surfers Treni / Mahalle Kamyoneti (Kaç veya Üstüne Çık!)
         const bus = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.3, 8.5), new THREE.MeshLambertMaterial({ color: 0x3a86ff }));
         bus.position.set(x, 1.15, -88);
         scene.add(bus);
@@ -285,11 +331,9 @@ function animate(now) {
 
   const moveDist = (state === 'PLAY' ? speed : 8) * dt;
 
-  // Yol çizgileri ve binalar akışı
   strips.forEach(s => { s.position.z += moveDist; if (s.position.z > 12) s.position.z -= 108; });
   buildings.forEach(b => { b.position.z += moveDist; if (b.position.z > 12) b.position.z -= 108; });
 
-  // Fatma önde sağa sola kaçar
   fatma.position.x = Math.sin(now * 0.0022) * 2.5;
   fatma.position.y = Math.abs(Math.sin(now * 0.014)) * 0.35;
 
@@ -304,11 +348,9 @@ function animate(now) {
       if (boardT <= 0) { board.visible = false; document.getElementById('boardTag').classList.add('hide'); }
     }
 
-    // Şerit yumuşak geçişi
     const targetX = lane * LANE_W;
     kangal.position.x += (targetX - kangal.position.x) * Math.min(1, dt * 16);
 
-    // Kamyonet çatısında mıyız kontrolü
     let onBus = false;
     for (const it of items) {
       if (it.type === 'bus' && Math.abs(it.mesh.position.x - kangal.position.x) < 1.1) {
@@ -321,7 +363,6 @@ function animate(now) {
     }
     if (!onBus) groundY = 0;
 
-    // Zıplama & Yerçekimi
     if (isJumping || py > groundY) {
       py += vy * dt;
       vy -= 42 * dt;
@@ -332,7 +373,6 @@ function animate(now) {
       }
     }
 
-    // Eğilme / Kayma
     if (isSliding) {
       slideT -= dt;
       kangal.scale.set(1.15, 0.48, 1.15);
@@ -344,14 +384,12 @@ function animate(now) {
     const runBob = isJumping ? 0 : Math.abs(Math.sin(now * 0.018)) * 0.22;
     kangal.position.y = py + runBob;
 
-    // Yeni dalga üretimi
     spawnT -= moveDist;
     if (spawnT <= 0) {
       spawnWave();
       spawnT = 17;
     }
 
-    // Çarpışma & Toplama Kontrolleri
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
       it.mesh.position.z += moveDist;
@@ -378,7 +416,6 @@ function animate(now) {
 
           if (!safe) {
             if (boardT > 0) {
-              // Kaykay korur, engeli patlatır!
               boardT = 0; board.visible = false;
               document.getElementById('boardTag').classList.add('hide');
               beep(220, 'sawtooth', 0.25, 600);
