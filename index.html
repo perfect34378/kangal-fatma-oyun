@@ -1,667 +1,139 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#ff006e" />
-  <title>Kangal & Fatma: Aşk Kovalamacası</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icon%20(1).png" />
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #141124;
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    }
-    #gameCanvas {
-      position: fixed;
-      inset: 0;
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-      z-index: 1;
-    }
-    .overlay {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: radial-gradient(circle at top, rgba(46, 26, 71, 0.82), rgba(16, 13, 30, 0.90));
-      z-index: 20;
-      text-align: center;
-      color: #fff;
-      pointer-events: auto;
-    }
-    .hidden {
-      display: none !important;
-    }
-    .logo-badge {
-      width: 112px;
-      height: 112px;
-      border-radius: 28px;
-      object-fit: cover;
-      border: 4px solid #ffd166;
-      box-shadow: 0 12px 30px rgba(255, 0, 110, 0.45);
-      margin-bottom: 16px;
-      animation: float 2.4s ease-in-out infinite;
-    }
-    @keyframes float {
-      0%, 100% { transform: translateY(0px) rotate(-2deg); }
-      50% { transform: translateY(-8px) rotate(2deg); }
-    }
-    h1 {
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      background: linear-gradient(180deg, #fff 10%, #ffd166 90%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 6px;
-    }
-    .subtitle {
-      font-size: 14px;
-      color: #e0c3fc;
-      margin-bottom: 22px;
-    }
-    .stats-row {
-      display: flex;
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-    .stat-card {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 16px;
-      padding: 10px 18px;
-      min-width: 110px;
-    }
-    .stat-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      color: #ffb703;
-      font-weight: 700;
-    }
-    .stat-val {
-      font-size: 20px;
-      font-weight: 900;
-      margin-top: 2px;
-    }
-    .btn-play {
-      position: relative;
-      z-index: 30;
-      background: linear-gradient(180deg, #ff2a85 0%, #d90452 100%);
-      color: #fff;
-      border: none;
-      border-bottom: 5px solid #8f0035;
-      border-radius: 22px;
-      padding: 18px 48px;
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      cursor: pointer;
-      touch-action: manipulation;
-      box-shadow: 0 10px 25px rgba(255, 0, 110, 0.5);
-    }
-    .btn-play:active {
-      transform: translateY(3px);
-      border-bottom-width: 2px;
-    }
-    .controls-hint {
-      margin-top: 22px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      width: 100%;
-      max-width: 340px;
-    }
-    .hint-box {
-      background: rgba(255, 255, 255, 0.07);
-      border-radius: 12px;
-      padding: 8px 6px;
-      font-size: 11px;
-      color: #d8d2e7;
-    }
-    .hint-box span {
-      display: block;
-      font-size: 18px;
-      margin-bottom: 2px;
-    }
-    #hud {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
-      z-index: 15;
-    }
-    .hud-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .pill {
-      background: rgba(20, 17, 36, 0.72);
-      border: 1.5px solid rgba(255, 255, 255, 0.2);
-      border-radius: 999px;
-      padding: 6px 14px;
-      color: #fff;
-      font-weight: 800;
-      font-size: 15px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    }
-    .combo-badge {
-      background: linear-gradient(90deg, #ff9f1c, #ff006e);
-      color: #fff;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 900;
-    }
-    .love-bar-wrap {
-      width: 100%;
-      max-width: 260px;
-      margin: 0 auto;
-      background: rgba(0, 0, 0, 0.45);
-      border-radius: 999px;
-      height: 12px;
-      padding: 2px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      overflow: hidden;
-    }
-    .love-bar-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #ff4d6d, #ffd166);
-      transition: width 0.15s ease;
-    }
-    #soundToggle {
-      pointer-events: auto;
-      touch-action: manipulation;
-      background: rgba(20, 17, 36, 0.72);
-      border: 1.5px solid rgba(255, 255, 255, 0.2);
-      color: #fff;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      font-size: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kangal & Fatma</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#141124;font-family:sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,13,30,.85);z-index:10;text-align:center;padding:20px}
+.hide{display:none!important}
+.btn{background:#ff006e;color:#fff;border:none;border-bottom:4px solid #90003f;border-radius:20px;padding:16px 40px;font-size:20px;font-weight:900;margin-top:20px}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;font-weight:900;font-size:18px}
+.pill{background:rgba(0,0,0,.6);padding:6px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.2)}
+</style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
+<canvas id="c"></canvas>
+<div id="hud" class="hide">
+  <div class="pill">🌹 <span id="rTxt">0</span></div>
+  <div class="pill">🏆 <span id="sTxt">0</span></div>
+</div>
+<div id="startUI" class="ui">
+  <img src="icon%20(1).png" style="width:100px;height:100px;border-radius:24px;margin-bottom:12px;border:3px solid #ffd166" onerror="this.style.display='none'">
+  <h1 style="font-size:28px;color:#ffd166">KANGAL & FATMA</h1>
+  <p style="margin-top:6px;color:#e0c3fc">Sağa/Sola Kaydır • Yukarı Zıpla • Aşağı Eğil</p>
+  <button class="btn" id="playBtn">KOŞUYA BAŞLA</button>
+</div>
+<div id="overUI" class="ui hide">
+  <div style="font-size:50px">💔🐕</div>
+  <h1 style="font-size:28px;color:#ff4d6d">FATMA KAÇTI!</h1>
+  <p style="margin-top:8px;font-size:18px">Skor: <b id="fScore">0</b> | Gül: <b id="fRose">0</b></p>
+  <button class="btn" id="reBtn">TEKRAR OYNA</button>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W=innerWidth,H=innerHeight;
+function rsz(){W=innerWidth;H=innerHeight;c.width=W;c.height=H;}
+addEventListener('resize',rsz);rsz();
 
-  <!-- Üst Oyun İçi Gösterge (HUD) -->
-  <div id="hud" class="hidden">
-    <div class="hud-top">
-      <div class="pill">🌹 <span id="roseCount">0</span> <span class="combo-badge" id="comboText">x1</span></div>
-      <div class="pill">🏆 <span id="scoreText">0</span></div>
-      <button type="button" id="soundToggle" onclick="toggleSound()">🔊</button>
-    </div>
-    <div class="love-bar-wrap">
-      <div class="love-bar-fill" id="loveBar"></div>
-    </div>
-  </div>
+let st='START',score=0,roses=0,spd=0.011,off=0,lane=0,vLane=0,py=0,vy=0,jmp=false,sld=false,sldT=0,ents=[],spT=0;
 
-  <!-- Başlangıç Ekranı -->
-  <div id="startScreen" class="overlay">
-    <img src="icon%20(1).png" alt="Kangal ve Fatma" class="logo-badge" onerror="this.style.display='none'" />
-    <h1>KANGAL & FATMA</h1>
-    <div class="subtitle">Mahallede Büyük Aşk Kovalamacası</div>
-    <div class="stats-row">
-      <div class="stat-card">
-        <div class="stat-label">En Yüksek Skor</div>
-        <div class="stat-val" id="bestScoreStart">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Toplam Gül</div>
-        <div class="stat-val" id="totalRosesStart">0</div>
-      </div>
-    </div>
-    <button type="button" class="btn-play" id="startBtn" onclick="startGame()">KOŞUYA BAŞLA</button>
-    <div class="controls-hint">
-      <div class="hint-box"><span>⬅️ ➡️</span>Şerit Değiştir</div>
-      <div class="hint-box"><span>⬆️</span>Zıpla</div>
-      <div class="hint-box"><span>⬇️</span>Eğil / Kay</div>
-    </div>
-  </div>
+function go(){
+  score=0;roses=0;spd=0.011;lane=0;vLane=0;py=0;vy=0;jmp=false;sld=false;ents=[];spT=0.1;
+  st='PLAY';
+  document.getElementById('startUI').classList.add('hide');
+  document.getElementById('overUI').classList.add('hide');
+  document.getElementById('hud').classList.remove('hide');
+}
+document.getElementById('playBtn').onclick=go;
+document.getElementById('reBtn').onclick=go;
 
-  <!-- Oyun Bitti Ekranı -->
-  <div id="gameOverScreen" class="overlay hidden">
-    <div style="font-size: 56px; margin-bottom: 8px;">💔🐕</div>
-    <h1>FATMA KAÇTI!</h1>
-    <div class="subtitle" id="deathQuote">"Ah dizim! Bekle Fatma'm geliyorum!"</div>
-    <div class="stats-row">
-      <div class="stat-card">
-        <div class="stat-label">Skorun</div>
-        <div class="stat-val" id="finalScore">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Toplanan Gül</div>
-        <div class="stat-val" id="finalRoses">0</div>
-      </div>
-    </div>
-    <button type="button" class="btn-play" id="restartBtn" onclick="startGame()">TEKRAR KOVALA</button>
-  </div>
+let tx=0,ty=0;
+c.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+c.addEventListener('touchend',e=>{
+  if(st!=='PLAY')return;
+  let dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)<15&&Math.abs(dy)<15){if(!jmp){jmp=true;sld=false;vy=15;}return;}
+  if(Math.abs(dx)>Math.abs(dy)){lane=Math.max(-1,Math.min(1,lane+(dx>0?1:-1)));}
+  else if(dy<0){if(!jmp){jmp=true;sld=false;vy=15;}}
+  else{sld=true;sldT=0.6;if(jmp)vy=-16;}
+},{passive:true});
 
-  <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+function proj(l,z){
+  let hy=H*0.3,gy=H*0.93,p=Math.pow(z,1.45);
+  let y=hy+(gy-hy)*p,rw=W*0.08+W*0.44*p;
+  return{x:W/2+l*rw*0.62,y:y,s:0.22+0.95*p};
+}
 
-    let W = window.innerWidth || 360;
-    let H = window.innerHeight || 740;
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth || 360;
-      H = window.innerHeight || 740;
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    // Dahili Ses Motoru
-    let soundEnabled = true;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-
-    function playTone(freq, type, duration, vol = 0.12, slideTo = null) {
-      if (!soundEnabled) return;
-      try {
-        if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        if (slideTo) {
-          osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
-        }
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
-    }
-
-    const sfx = {
-      lane: () => playTone(320, 'triangle', 0.08, 0.1, 480),
-      jump: () => playTone(260, 'sine', 0.18, 0.14, 620),
-      slide: () => playTone(220, 'sawtooth', 0.16, 0.08, 110),
-      rose: () => {
-        playTone(587, 'sine', 0.09, 0.13);
-        setTimeout(() => playTone(880, 'sine', 0.14, 0.13), 55);
-      },
-      power: () => {
-        playTone(440, 'triangle', 0.1, 0.14);
-        setTimeout(() => playTone(660, 'triangle', 0.1, 0.14), 70);
-        setTimeout(() => playTone(990, 'triangle', 0.2, 0.14), 140);
-      },
-      crash: () => playTone(160, 'sawtooth', 0.35, 0.18, 55)
-    };
-
-    function toggleSound() {
-      soundEnabled = !soundEnabled;
-      document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
-    }
-
-    // Kayıtlı Veriler
-    let bestScore = parseInt(localStorage.getItem('kf_best') || '0', 10);
-    let totalRoses = parseInt(localStorage.getItem('kf_roses') || '0', 10);
-    document.getElementById('bestScoreStart').textContent = bestScore;
-    document.getElementById('totalRosesStart').textContent = totalRoses;
-
-    // Oyun Durumu
-    let state = 'START';
-    let score = 0;
-    let roses = 0;
-    let combo = 1;
-    let comboTimer = 0;
-    let loveMeter = 0;
-    let superLoveTimer = 0;
-    let magnetTimer = 0;
-    let speed = 0.011;
-    let roadOffset = 0;
-    let shakeTimer = 0;
-    let bubbleText = '';
-    let bubbleTimer = 0;
-
-    const quotes = [
-      "Bekle Fatma'm geliyorum!",
-      "Bu gül senin için!",
-      "Mahalle benden sorulur!",
-      "Aşk engel tanımaz!",
-      "Nereye kaçıyorsun Fatma?"
-    ];
-    const crashQuotes = [
-      "Ah dizim! Kasayı görmedim...",
-      "Çamaşır ipine takıldık iyi mi!",
-      "Fatma köşeyi döndü bile...",
-      "Sular üstümüze sıçradı!"
-    ];
-
-    const player = {
-      lane: 0,
-      visualLane: 0,
-      y: 0,
-      vy: 0,
-      isJumping: false,
-      isSliding: false,
-      slideTimer: 0,
-      runCycle: 0
-    };
-
-    let entities = [];
-    let particles = [];
-    let spawnTimer = 0;
-
-    function triggerBubble(text, dur = 1.8) {
-      bubbleText = text;
-      bubbleTimer = dur;
-    }
-
-    function addParticles(x, y, color, count = 10) {
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x, y,
-          vx: (Math.random() - 0.5) * 6,
-          vy: (Math.random() - 0.8) * 6,
-          life: 1,
-          color,
-          size: 3 + Math.random() * 4
-        });
-      }
-    }
-
-    function resetGame() {
-      score = 0;
-      roses = 0;
-      combo = 1;
-      comboTimer = 0;
-      loveMeter = 0;
-      superLoveTimer = 0;
-      magnetTimer = 0;
-      speed = 0.011;
-      entities = [];
-      particles = [];
-      spawnTimer = 0.1;
-      player.lane = 0;
-      player.visualLane = 0;
-      player.y = 0;
-      player.vy = 0;
-      player.isJumping = false;
-      player.isSliding = false;
-      player.slideTimer = 0;
-      triggerBubble("Bekle Fatma'm!", 2.0);
-    }
-
-    function startGame() {
-      resize();
-      resetGame();
-      state = 'PLAYING';
-      document.getElementById('startScreen').classList.add('hidden');
-      document.getElementById('gameOverScreen').classList.add('hidden');
-      document.getElementById('hud').classList.remove('hidden');
-      sfx.lane();
-    }
-
-    // Kontroller (Sadece Canvas Üzerinde Dokunma)
-    let touchStartX = 0, touchStartY = 0;
-    canvas.addEventListener('touchstart', (e) => {
-      if (state !== 'PLAYING') return;
-      e.preventDefault();
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    }, { passive: false });
-
-    canvas.addEventListener('touchend', (e) => {
-      if (state !== 'PLAYING') return;
-      e.preventDefault();
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
-        jump();
-        return;
-      }
-      if (Math.abs(dx) > Math.abs(dy)) {
-        if (dx > 0) moveLane(1);
-        else moveLane(-1);
-      } else {
-        if (dy < 0) jump();
-        else slide();
-      }
-    }, { passive: false });
-
-    window.addEventListener('keydown', (e) => {
-      if (state !== 'PLAYING') return;
-      if (e.key === 'ArrowLeft' || e.key === 'a') moveLane(-1);
-      if (e.key === 'ArrowRight' || e.key === 'd') moveLane(1);
-      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') jump();
-      if (e.key === 'ArrowDown' || e.key === 's') slide();
-    });
-
-    function moveLane(dir) {
-      const next = Math.max(-1, Math.min(1, player.lane + dir));
-      if (next !== player.lane) {
-        player.lane = next;
-        sfx.lane();
-        if (navigator.vibrate) navigator.vibrate(15);
-      }
-    }
-
-    function jump() {
-      if (!player.isJumping) {
-        player.isJumping = true;
-        player.isSliding = false;
-        player.vy = 15.5;
-        sfx.jump();
-        const pos = project(player.visualLane, 0.88);
-        addParticles(pos.x, pos.y, '#ffe8d6', 8);
-      }
-    }
-
-    function slide() {
-      if (!player.isSliding) {
-        player.isSliding = true;
-        player.slideTimer = 0.65;
-        if (player.isJumping) {
-          player.vy = -18;
-        }
-        sfx.slide();
-      }
-    }
-
-    function project(lane, z) {
-      const horizonY = H * 0.30;
-      const groundY = H * 0.94;
-      const p = Math.pow(z, 1.45);
-      const y = horizonY + (groundY - horizonY) * p;
-      const roadHalfWidth = (W * 0.08) + (W * 0.44) * p;
-      const laneOffset = (lane * roadHalfWidth * 0.62);
-      const x = (W / 2) + laneOffset;
-      const scale = 0.22 + 0.95 * p;
-      return { x, y, scale, roadHalfWidth };
-    }
-
-    function spawnRow() {
-      const lanes = [-1, 0, 1];
-      const safeLane = lanes[Math.floor(Math.random() * 3)];
-      const obstacleTypes = ['crate', 'puddle', 'clothesline'];
-
-      lanes.forEach(lane => {
-        if (lane === safeLane) {
-          const roll = Math.random();
-          if (roll < 0.72) {
-            entities.push({ z: 0.02, lane, type: 'rose' });
-          } else if (roll < 0.80) {
-            entities.push({ z: 0.02, lane, type: Math.random() < 0.5 ? 'magnet' : 'bone' });
-          }
-        } else if (Math.random() < 0.65) {
-          const type = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
-          entities.push({ z: 0.02, lane, type });
-        }
+function loop(){
+  if(st==='PLAY'){
+    off=(off+spd*2.2)%1;score+=spd*1200;spd=Math.min(0.022,spd+0.000003);
+    vLane+=(lane-vLane)*0.22;
+    if(jmp){py+=vy;vy-=0.9;if(py<=0){py=0;vy=0;jmp=false;}}
+    if(sld){sldT-=0.016;if(sldT<=0)sld=false;}
+    spT-=spd;
+    if(spT<=0){
+      spT=0.35;
+      let safe=[-1,0,1][Math.floor(Math.random()*3)];
+      [-1,0,1].forEach(l=>{
+        if(l===safe)ents.push({z:0.02,l:l,t:'rose'});
+        else if(Math.random()<0.65)ents.push({z:0.02,l:l,t:['crate','puddle','high'][Math.floor(Math.random()*3)]});
       });
     }
-
-    function drawBackground() {
-      const sky = ctx.createLinearGradient(0, 0, 0, H * 0.32);
-      if (superLoveTimer > 0) {
-        sky.addColorStop(0, '#ff006e');
-        sky.addColorStop(1, '#ffbe0b');
-      } else {
-        sky.addColorStop(0, '#2b193d');
-        sky.addColorStop(0.55, '#6a2c70');
-        sky.addColorStop(1, '#f08a5d');
-      }
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H * 0.33);
-
-      ctx.fillStyle = 'rgba(255, 225, 130, 0.85)';
-      ctx.beginPath();
-      ctx.arc(W * 0.5, H * 0.23, 38, 0, Math.PI * 2);
-      ctx.fill();
-
-      const horizonY = H * 0.30;
-      ctx.fillStyle = '#2d4739';
-      ctx.fillRect(0, horizonY, W, H - horizonY);
-
-      for (let i = 0; i < 6; i++) {
-        const z = ((i / 6) + roadOffset * 0.5) % 1;
-        const leftEdge = project(-1.85, z);
-        const rightEdge = project(1.85, z);
-        const bW = 68 * leftEdge.scale;
-        const bH = 125 * leftEdge.scale;
-
-        ctx.fillStyle = i % 2 === 0 ? '#e07a5f' : '#f2cc8f';
-        ctx.fillRect(leftEdge.x - bW, leftEdge.y - bH, bW, bH);
-        ctx.fillStyle = '#d62828';
-        ctx.fillRect(leftEdge.x - bW * 0.9, leftEdge.y - bH * 0.45, bW * 0.95, 12 * leftEdge.scale);
-
-        ctx.fillStyle = i % 2 === 0 ? '#81b29a' : '#f4a261';
-        ctx.fillRect(rightEdge.x, rightEdge.y - bH, bW, bH);
-        ctx.fillStyle = '#2a9d8f';
-        ctx.fillRect(rightEdge.x - bW * 0.05, rightEdge.y - bH * 0.45, bW * 0.95, 12 * rightEdge.scale);
-      }
-
-      const topL = project(-1.55, 0);
-      const topR = project(1.55, 0);
-      const botL = project(-1.55, 1);
-      const botR = project(1.55, 1);
-
-      const roadGrad = ctx.createLinearGradient(0, horizonY, 0, H);
-      roadGrad.addColorStop(0, '#4a4e69');
-      roadGrad.addColorStop(1, '#22223b');
-      ctx.fillStyle = roadGrad;
-      ctx.beginPath();
-      ctx.moveTo(topL.x, topL.y);
-      ctx.lineTo(topR.x, topR.y);
-      ctx.lineTo(botR.x, botR.y);
-      ctx.lineTo(botL.x, botL.y);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = '#ffd166';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(topL.x, topL.y);
-      ctx.lineTo(botL.x, botL.y);
-      ctx.moveTo(topR.x, topR.y);
-      ctx.lineTo(botR.x, botR.y);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = 3;
-      [-0.5, 0.5].forEach(div => {
-        for (let s = 0; s < 10; s++) {
-          const z1 = ((s / 10) + roadOffset) % 1;
-          const z2 = Math.min(1, z1 + 0.05);
-          if (z2 > z1) {
-            const p1 = project(div, z1);
-            const p2 = project(div, z2);
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
-          }
+    for(let i=ents.length-1;i>=0;i--){
+      let e=ents[i];e.z+=spd;
+      if(e.z>=0.83&&e.z<=0.93&&Math.abs(e.l-vLane)<0.42){
+        if(e.t==='rose'){roses++;ents.splice(i,1);continue;}
+        let ok=(e.t!=='high'&&py>26)||(e.t==='high'&&sld);
+        if(!ok){
+          st='OVER';
+          document.getElementById('hud').classList.add('hide');
+          document.getElementById('overUI').classList.remove('hide');
+          document.getElementById('fScore').textContent=Math.floor(score);
+          document.getElementById('fRose').textContent=roses;
         }
-      });
+      }
+      if(e.z>1.08)ents.splice(i,1);
     }
+    document.getElementById('rTxt').textContent=roses;
+    document.getElementById('sTxt').textContent=Math.floor(score);
+  }else{off=(off+0.005)%1;}
 
-    function drawFatma() {
-      const fatmaLane = Math.sin(performance.now() * 0.0025) * 0.75;
-      const pos = project(fatmaLane, 0.14);
-      const bob = Math.abs(Math.sin(performance.now() * 0.012)) * 8 * pos.scale;
+  // Arka Plan & Yol
+  ctx.fillStyle='#3c1642';ctx.fillRect(0,0,W,H*0.3);
+  ctx.fillStyle='#2d4739';ctx.fillRect(0,H*0.3,W,H*0.7);
+  let tL=proj(-1.55,0),tR=proj(1.55,0),bL=proj(-1.55,1),bR=proj(1.55,1);
+  ctx.fillStyle='#2b2d42';ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.lineTo(bL.x,bL.y);ctx.fill();
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tL.x,tL.y);ctx.lineTo(bL.x,bL.y);ctx.moveTo(tR.x,tR.y);ctx.lineTo(bR.x,bR.y);ctx.stroke();
 
-      ctx.save();
-      ctx.translate(pos.x, pos.y - bob);
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath();
-      ctx.ellipse(0, 6 * pos.scale, 18 * pos.scale, 6 * pos.scale, 0, 0, Math.PI * 2);
-      ctx.fill();
+  // Fatma
+  let fp=proj(Math.sin(Date.now()*0.0025)*0.7,0.14);
+  ctx.font=Math.round(42*fp.s)+'px serif';ctx.textAlign='center';ctx.fillText('🐩',fp.x,fp.y);
 
-      ctx.font = `${Math.round(44 * pos.scale)}px serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText('🐩', 0, 0);
-      ctx.font = `${Math.round(20 * pos.scale)}px serif`;
-      ctx.fillText('🎀', 0, -26 * pos.scale);
-      ctx.restore();
-    }
+  // Nesneler
+  ents.sort((a,b)=>a.z-b.z).forEach(e=>{
+    let p=proj(e.l,e.z);ctx.save();ctx.translate(p.x,p.y);ctx.textAlign='center';
+    if(e.t==='crate'){ctx.fillStyle='#bc6c25';ctx.fillRect(-24*p.s,-38*p.s,48*p.s,38*p.s);}
+    else if(e.t==='puddle'){ctx.fillStyle='#4cc9f0';ctx.beginPath();ctx.ellipse(0,-2*p.s,28*p.s,10*p.s,0,0,Math.PI*2);ctx.fill();}
+    else if(e.t==='high'){ctx.fillStyle='#e63946';ctx.fillRect(-30*p.s,-64*p.s,60*p.s,22*p.s);}
+    else{ctx.font=Math.round(32*p.s)+'px serif';ctx.fillText('🌹',0,-10*p.s);}
+    ctx.restore();
+  });
 
-    function drawEntity(ent) {
-      const pos = project(ent.lane, ent.z);
-      const s = pos.scale;
-      ctx.save();
-      ctx.translate(pos.x, pos.y);
-
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(0, 4 * s, 26 * s, 9 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.textAlign = 'center';
-      if (ent.type === 'crate') {
-        ctx.fillStyle = '#bc6c25';
-        ctx.strokeStyle = '#603808';
-        ctx.lineWidth = 3 * s;
-        const w = 52 * s, h = 42 * s;
-        ctx.fillRect(-w / 2, -h, w, h);
-        ctx.strokeRect(-w / 2, -h, w, h);
-        ctx.font = `${Math.round(24 * s)}px serif`;
-        ctx.fillText('🍅', 0, -h * 0.35);
-      } else if (ent.type === 'puddle') {
-        ctx.fillStyle = '#4cc9f0';
-        ctx.beginPath();
-        ctx.ellipse(0, -2 * s, 30 * s, 11 * s, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.font = `${Math.round(22 * s)}px serif`;
-        ctx.fillText('💦', 0, -6 * s);
-      } else if (ent.type === 'clothesline') {
-        ctx.strokeStyle = '#adb5bd';
+  // Kangal
+  if(st==='PLAY'){
+    let pp=proj(vLane,0.88);ctx.save();ctx.translate(pp.x,pp.y-py);
+    if(sld)ctx.scale(1.2,0.55);
+    ctx.font=Math.round(60*pp.s)+'px serif';ctx.textAlign='center';ctx.fillText('🐕',0,0);
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
